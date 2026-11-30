@@ -65,9 +65,6 @@ COMTRS_grid <- st_read('eds222-final/data/dd0b26ef-9fb1-4319-a5a4-dda3ab3ff58d.g
 #Spray data
 sprays <- read.csv('eds222-final/data/241302422499509_261129215119.txt', sep = '	')
 
-#Merge spray data and location data
-spray_spatial <- merge(sprays, COMTRS_grid, by = 'COMTRS')
-
 restricted_materials <- c('acrolein', 
 'aldicarb',
 'all dust',
@@ -138,6 +135,15 @@ for (row in sprays){
 }
 ```
 
+```{r}
+# Group by COMTRS and summarize by proportion of restricted sprays
+#Merge spray data and location data
+spray_spatial <- merge(sprays, COMTRS_grid, by = 'COMTRS')
+
+# Make spatial based on the `Shape` column
+# Spatial join to EJ data
+```
+
 Feedback Questions: 
 - How can I check if the chemical name is in the list of restricted chemicals?
 - Would you recommend checking total un-alerted pesticide load (poisson regression) or proportion of unaltered sprays (beta regression)?  Total load can give an idea of the differing scales of pesticide load for communities (census tracts), but proportions would control for differences in overall pesticide load caused by whether farming in that area is large industrial-scale farming or smaller scale.  
@@ -145,17 +151,4 @@ Feedback Questions:
 - Can I meet with you for feedback again between this review and the due date to discuss the statistical models and inference once I can get a draft of them? 
 
 
-Total analysis: Does the total load of altered vs nonalerted agricultural pesticides sprayed in a census tract differ by income, proportion latine, internet access, or language isolation?
 
-Basically: Is the design of SprayDays likely to equitably alert communities to spray events?
-- Are certain communities more likely to experience sprays with prior alerts?
-- only covers restricted material pesticides
-- requires internet access
-- low income, latine communities experience greater overall pesticide exposure
-
-Could measure by total non-alerted spray load (total load by non restricted materials), (poisson regression) or proportion of non-alert sprays to total sprays (beta regression)
-
-```{r}
-tm_shape(spray_spatial) +
-    tm_polygons()
-```
