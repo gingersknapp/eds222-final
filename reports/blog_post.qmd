@@ -1,46 +1,72 @@
 ## Question and Data
-In 2025, the California Department of Pesticide Regulation released a new tool: SprayDays.  Anyone with an internet connection can sign-up to receive 24-48 hour advanced notice of pesticide sprays around a particular area, and they can explore an up-to-date map of immediately up-comming sprays around the state.  However, users do not recieve notice of all pesticide sprays. Due to current regulation and reporting standards, only pesticides classified as 'Restricted Materials' are reported in advance of sprays to enable notifications: Users are not notificed by sprays of any pesticides other than those designated as 'Restricted Materials' through SprayDays.  
+Exposure to agriculrual pesticides has been linked to many health risks including short-term headaches and respiratory distress and long-term risk of stomach, brain, and blood cancers (Macey, 2024) Exposure monitoring is severely limited, and therefore exposure is likely underestimated. ([Lombardi et al. 2021](https://www.sciencedirect.com/science/article/pii/S0013935121003728?via%3Dihub)) A study by researchers at [UC Davis](https://environmentalhealth.ucdavis.edu/air-pollution/pesticide-exposure-research-backpacks) found measurable levels of several carcinogenic pesticides in monitors worn by members of agricultural communities. Quantifying exposure risk matters to the people living in those areas, especially to families of farm-workers who may face significant health consequences.  Low income Latine communities bear the brunt of pesticide application (Libenson et al. 2024). Advance notice of spray events can help communities limit exposure by notifying them when to avoid certain areas or stay indoors during and immediately after spray events.
 
-This project seeks to investigate if the design of SprayDays is likely to equitably alert communities to spray events.  This analysis explores whether the load of altered vs nonalerted spray events in a census tract differ by income, proportion latine, internet access, or language isolation.  
+In 2025, the California Department of Pesticide Regulation (DPR) released a new bilingual tool: SprayDays.  Anyone with an internet connection can sign-up to receive 24-48 hour advanced notice of pesticide sprays around a particular area in English or Spanish, and they can explore an up-to-date map of immediately up-comming sprays around the state.  However, users do not recieve notice of all pesticide sprays. Due to current regulation and reporting standards, only pesticides classified as 'Restricted Materials' are reported in advance of sprays to enable notifications: Users are not notificed by sprays of any pesticides other than those designated as 'Restricted Materials' through SprayDays.  
 
+This project seeks to investigate if the design of SprayDays is likely to equitably alert communities to spray events.  This analysis explores whether the load of altered vs nonalerted spray events in a census tract differ by income, proportion of the community that is hispanic, or internet access.  These are not necessarily being considered as causal variables.  This analysis simply seeks to identify whether any of these factors relate to greater proportions of non-alerted sprays to determine potential flaws in the equitable design of SprayDays    
 
+```{mermaid}
+flowchart LR
+  income --> alerted_sprays
+  proportion_hispanic --> alerted_sprays
+ internet_access --> alerted_sprays
+  proportion_hispanic --> income
+  income --> internet_access
+```
+
+This analysis uses data from 2024, the year prior to the release of SprayDays.  This is the most recent year for which the DPR has compiled annual data on pesticide spray events from the Pesticide Use Reporting Data Source.  This information is is self-reported by farmers. One row represents one spray event in a particular location of the field and records the type of pesticide used, and the amount sprayed. Spray events are located to a 6 by 6 mile township, designated through the Public Land Survey System. This analysis spatially locates townships using data from the DPR Public Land Survey NET (PLSNET).  These townships are then spatially match to census tracts and joined with 2024 demographic data from EJScreen.   
 
 ## Statistical Model
 
+Plan:
+- This analysis will use beta regression models to 
+- create a beta regression model where the proportion of altered sprays is the response predicted by percent below the poverty line, percent hispanic, and proportion without internet access.
+
+- Visualize the trend curves to determine if there is reason to consider an interactive model
+
+- If so, compare the additive and interactive models using ANOVA.
 
 ## Inference
 
 
+## References
+
+- Libenson, A., Karasaki, S., Cushing, L. J., Tran, T., Rempel, J. L., Morello-Frosch, R., & Pace, C. E. (2024). PFAS-Contaminated Pesticides Applied near Public Supply Wells Disproportionately Impact Communities of Color in California. ACS ES&T water, 4(6), 2495–2503. [https://doi.org/10.1021/acsestwater.3c00845] 
+
+- Macey, G., Farrell, C., Anderson, K., Garcia, A., Martinez, Y., Sellen, J., … Weller, M. (2024). Pesticide Use and Civil Rights in Central California: Slow Violence and the State. Environment: Science and Policy for Sustainable Development, 66(6), 6–24. [https://doi.org/10.1080/00139157.2024.2394005]
 
 
 ## Analysis Plan
 
-Restrict data to 2024 -- this is what I have access to
-Identify 
-Count restricted 
-Count other -- might be better to use proportion of restricted to count?
-Or total number
-
-Compare observed metric to income, prophisp, wifi,
+- Gather data from 2024 
+- Identify restricted chemicals
+- Determine proprortion of sprays that SprayDays would/would not alert
+- Compare proportion to income, percent hispanic, and internet access in an additive model
+- visualize model trendlines
+- Consider interactive model with interaction between income and ethnicity, compare to additive model with an ANOVA,
 
 ### Load Packages
 ```{r}
 library(stars)
 library(tidyverse)
 library(stringr)
+library(tmap)
 ```
 
 ### Load data
 ```{r}
 #Census tract data
 ## Read in 2024 EJScreen data and filter to 2024
-ej <- st_read('eds-222-hw3/data/EJI_2024_United_States/EJI_2024_United_States.gdb' ) |> filter(STATEABBR == 'CA')
+ej <- st_read('eds222-final/data/EJI_2024_United_States/EJI_2024_United_States.gdb' ) |> filter(STATEABBR == 'CA')
 
 #Spray location data
-COMTRS_grid <- st_read('eds-222-hw3/data/dd0b26ef-9fb1-4319-a5a4-dda3ab3ff58d.gdb')
+COMTRS_grid <- st_read('eds222-final/data/dd0b26ef-9fb1-4319-a5a4-dda3ab3ff58d.gdb') |> rename(COMTRS = CO_MTRS)
 
 #Spray data
-sprays <- read.csv('eds-222-hw3/data/241302422499509_261129215119.txt', sep = '	')
+sprays <- read.csv('eds222-final/data/241302422499509_261129215119.txt', sep = '	')
+
+#Merge spray data and location data
+spray_spatial <- merge(sprays, COMTRS_grid, by = 'COMTRS')
 
 restricted_materials <- c('acrolein', 
 'aldicarb',
@@ -112,10 +138,11 @@ for (row in sprays){
 }
 ```
 
-Question: How to check if the chemical name is in the list of restricted chemicals?
-          Would you recommend checking total un-alerted pesticide load (poisson regression) or proportion of unaltered sprays (beta regression)?  Total load can give an idea of the differing scales of pesticide load for communities (census tracts), but proportions would control for differences in overall pesticide load caused by whether farming in that area is large industrial-scale farming or smaller scale.  
-          What are your thoughts for including internet access?
-          Can I meet with you for feedback again between this review and the due date to discuss the statistical models and inference? 
+Feedback Questions: 
+- How can I check if the chemical name is in the list of restricted chemicals?
+- Would you recommend checking total un-alerted pesticide load (poisson regression) or proportion of unaltered sprays (beta regression)?  Total load can give an idea of the differing scales of pesticide load for communities (census tracts), but proportions would control for differences in overall pesticide load caused by whether farming in that area is large industrial-scale farming or smaller scale.  
+- What are your thoughts for including internet access?
+- Can I meet with you for feedback again between this review and the due date to discuss the statistical models and inference once I can get a draft of them? 
 
 
 Total analysis: Does the total load of altered vs nonalerted agricultural pesticides sprayed in a census tract differ by income, proportion latine, internet access, or language isolation?
@@ -127,3 +154,8 @@ Basically: Is the design of SprayDays likely to equitably alert communities to s
 - low income, latine communities experience greater overall pesticide exposure
 
 Could measure by total non-alerted spray load (total load by non restricted materials), (poisson regression) or proportion of non-alert sprays to total sprays (beta regression)
+
+```{r}
+tm_shape(spray_spatial) +
+    tm_polygons()
+```
