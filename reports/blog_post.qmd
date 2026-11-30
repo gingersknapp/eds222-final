@@ -1,3 +1,18 @@
+## Question and Data
+In 2025, the California Department of Pesticide Regulation released a new tool: SprayDays.  Anyone with an internet connection can sign-up to receive 24-48 hour advanced notice of pesticide sprays around a particular area, and they can explore an up-to-date map of immediately up-comming sprays around the state.  However, users do not recieve notice of all pesticide sprays. Due to current regulation and reporting standards, only pesticides classified as 'Restricted Materials' are reported in advance of sprays to enable notifications: Users are not notificed by sprays of any pesticides other than those designated as 'Restricted Materials' through SprayDays.  
+
+This project seeks to investigate if the design of SprayDays is likely to equitably alert communities to spray events.  This analysis explores whether the load of altered vs nonalerted spray events in a census tract differ by income, proportion latine, internet access, or language isolation.  
+
+
+
+## Statistical Model
+
+
+## Inference
+
+
+
+
 ## Analysis Plan
 
 Restrict data to 2024 -- this is what I have access to
@@ -8,14 +23,14 @@ Or total number
 
 Compare observed metric to income, prophisp, wifi,
 
-# Load Packages
+### Load Packages
 ```{r}
 library(stars)
 library(tidyverse)
 library(stringr)
 ```
 
-## Load data
+### Load data
 ```{r}
 #Census tract data
 ## Read in 2024 EJScreen data and filter to 2024
