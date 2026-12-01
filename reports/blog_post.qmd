@@ -127,12 +127,8 @@ restricted_materials <- c('acrolein',
 # Convert chemical names to lower case and replaces spaces with underscores
 sprays <- sprays |> mutate(
     CHEMICAL_NAME = str_to_lower(CHEMICAL_NAME),
-    RESTRICTED = 0
-)
+    ALERTED = CHEMICAL_NAME %in% restricted_materials)
 
-for (row in sprays){
-    sprays$RESTRICTED[row] = str_detect(restricted_materials, sprays$CHEMICAL_NAME[row])
-}
 ```
 
 ```{r}
@@ -145,7 +141,7 @@ spray_spatial <- merge(sprays, COMTRS_grid, by = 'COMTRS')
 ```
 
 Feedback Questions: 
-- How can I check if the chemical name is in the list of restricted chemicals?
+- How can I check if the chemical name is in the list of restricted chemicals? -- Figured this out!
 - Would you recommend checking total un-alerted pesticide load (poisson regression) or proportion of unaltered sprays (beta regression)?  Total load can give an idea of the differing scales of pesticide load for communities (census tracts), but proportions would control for differences in overall pesticide load caused by whether farming in that area is large industrial-scale farming or smaller scale.  
 - What are your thoughts for including internet access?
 - Can I meet with you for feedback again between this review and the due date to discuss the statistical models and inference once I can get a draft of them? 
