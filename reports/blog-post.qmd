@@ -578,6 +578,12 @@ Overall, this analysis suggests that the current design of SprayDays effectively
 
 ## References
 
+California Department of Pesticide Regulation, "Department of Pesticide Regulation DPR Public Land Survey PLSNET Feature Layers." Dataset, 2025. Available: https://gis.data.ca.gov/maps/2230fc8527f5440e8221d69080d1d687/about 
+
+California Department of Pesticide Regulation, "Pesticide Use Reporting". Dataset, 2024. Available: https://calpip.cdpr.ca.gov/main.cfm 
+
+Centers for Disease Control and Prevention and Agency for Toxic Substances and Disease Registry, “2024 Environmental Justice Index.” Dataset, 2024. Available: https://www.atsdr.cdc.gov/place-health/php/eji/eji-data-download.html
+
 Libenson, A., Karasaki, S., Cushing, L. J., Tran, T., Rempel, J. L., Morello-Frosch, R., & Pace, C. E. (2024). PFAS-Contaminated Pesticides Applied near Public Supply Wells Disproportionately Impact Communities of Color in California. ACS ES&T water, 4(6), 2495–2503. [https://doi.org/10.1021/acsestwater.3c00845] 
 
 Macey, G., Farrell, C., Anderson, K., Garcia, A., Martinez, Y., Sellen, J., … Weller, M. (2024). Pesticide Use and Civil Rights in Central California: Slow Violence and the State. Environment: Science and Policy for Sustainable Development, 66(6), 6–24. [https://doi.org/10.1080/00139157.2024.2394005]
