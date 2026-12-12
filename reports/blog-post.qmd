@@ -1,5 +1,5 @@
 ---
-title: "Title"
+title: "Investigating Bias in SprayDays Notification System"
 description: "Final project for UCSB MEDS's EDS-222 course"
 author: "Olivia Knapp"
 date: 12-11-2026
@@ -9,10 +9,10 @@ citation:
 image: https://www.panna.org/wp-content/uploads/2023/01/man-spray-pesticides.jpg
 code-fold: true
 ---
+![Person hand-spraying pesticides in a rice field](https://www.panna.org/wp-content/uploads/2023/01/man-spray-pesticides.jpg)
+*Photo Credit: Pesticide Action and Agroecology Network*
 
-## Research Question
-
-Exposure to agriculrual pesticides has been linked to many health risks including short-term headaches and respiratory distress and long-term risk of stomach, brain, and blood cancers (Macey, 2024) Exposure monitoring is severely limited, and therefore exposure is likely underestimated. ([Lombardi et al. 2021](https://www.sciencedirect.com/science/article/pii/S0013935121003728?via%3Dihub)) A study by researchers at [UC Davis](https://environmentalhealth.ucdavis.edu/air-pollution/pesticide-exposure-research-backpacks) found measurable levels of several carcinogenic pesticides in monitors worn by members of agricultural communities. Quantifying exposure risk matters to the people living in those areas, especially to families of farm-workers who may face significant health consequences.  Low income Latine communities bear the brunt of pesticide application (Libenson et al. 2024). Advance notice of spray events can help communities limit exposure by notifying them when to avoid certain areas or stay indoors during and immediately after spray events.
+Exposure to agricultural pesticides has been linked to many health risks including short-term headaches and respiratory distress and long-term risk of stomach, brain, and blood cancers (Macey, 2024) Exposure monitoring is severely limited, and therefore exposure is likely underestimated. ([Lombardi et al. 2021](https://www.sciencedirect.com/science/article/pii/S0013935121003728?via%3Dihub)) A study by researchers at [UC Davis](https://environmentalhealth.ucdavis.edu/air-pollution/pesticide-exposure-research-backpacks) found measurable levels of several carcinogenic pesticides in monitors worn by members of agricultural communities. Quantifying exposure risk matters to the people living in those areas, especially to families of farm-workers who may face significant health consequences. Low-income Latine communities bear the brunt of pesticide application (Libenson et al. 2024). Advance notice of spray events can help communities limit exposure by notifying them when to avoid certain areas or stay indoors during and immediately after spray events.
 
 In 2025, the California Department of Pesticide Regulation (DPR) released a new bilingual tool: SprayDays. Anyone with an internet connection can sign-up to receive 24-48 hour advanced notice of pesticide sprays around a particular area in English or Spanish, and they can explore an up-to-date map of immediately upcoming sprays around the state. However, users do not receive notice of all pesticide sprays. Due to current regulation and reporting standards, only pesticides classified as 'Restricted Materials' are reported in advance of sprays to enable notifications through SprayDays. Users are not notified of sprays of any pesticides other than those designated as 'Restricted Materials'.  
 
@@ -27,9 +27,9 @@ flowchart LR
   crop_type --> alerted_sprays
 ```
 
-## Data
+# Data
 
-This analysis uses data from 2024, the year prior to the release of SprayDays. This is the most recent year for which the DPR has compiled annual data on pesticide spray events from the Pesticide Use Reporting Data Source. This information is self-reported by farmers. One row represents one spray event in a Public Land Survey System 1 square mile section and records the type of pesticide used, and the amount sprayed. Spray events are located to a 1 by 1 mile section, designated through the Public Land Survey System. Only data for sections that had at least one pesticide spray in 2024 are considered. Crops are categorized into broad types combining similar USDA IR-4 crop categories including tree nuts, orchard trees, leafy vegetables, non-leafy vegetables, grains, legumes, forage/fodder, ornamental/nursery plants, other (sprays in and near agricultural structures rather than crops), and unknown (plants which have not been categorized by the IR-4 Project). Sprays are indicated as alerted if they meet the SprayDays criteria of using pesticides designated as restricted materials by the DPR. The data is then summarized according to COMTRS grid section, and crop type. Total alterted and non-alerted sprays are calculated for each crop type in each section.
+This analysis uses data from 2024, the year prior to the release of SprayDays. This is the most recent year for which the DPR has compiled annual data on pesticide spray events from the Pesticide Use Reporting Data Source. This information is self-reported by farmers. One row represents one spray event in a Public Land Survey System 1 square mile section and records the type of pesticide used, and the amount sprayed. Spray events are located to a 1 by 1 mile section, designated through the Public Land Survey System. Only data for sections that had at least one pesticide spray in 2024 are considered. Crops are categorized into broad types combining similar USDA IR-4 crop categories including tree nuts, orchard trees, leafy vegetables, non-leafy vegetables, grains, legumes, forage/fodder, ornamental/nursery plants, other (sprays in and near agricultural structures rather than crops), and unknown (plants which have not been categorized by the IR-4 Project). Sprays are indicated as alerted if they meet the SprayDays criteria of using pesticides designated as restricted materials by the DPR. The data is then summarized according to COMTRS grid section, and crop type. Total alerted and non-alerted sprays are calculated for each crop type in each section.
 
 ```{r}
 library(stars)
@@ -424,7 +424,7 @@ sprays_eji <- sprays_spatial |> mutate(
     E_POV200 <- st_interpolate_aw(eji_ca['E_POV200'], to = sprays_spatial, extensive = FALSE, keep_NA = TRUE)) |> rename(PctLatine=E_HISP, Pct200pov=E_POV200) |> drop_na()
 ```
 
-Much of California's agriculture is concentrated in the central valley, though it occurs throughout the state.  Areas with agricultural fields vary widely in their economic and demographic make-up.
+Much of California's agriculture is concentrated in the Central Valley, though it occurs throughout the state.  Areas with agricultural fields vary widely in their economic and demographic make-up.
 
 
 ```{r}
@@ -435,6 +435,7 @@ HISP_map <-tm_shape(eji_ca) +
         tm_polygons(lwd = 0, fill = 'PctLatine',
             fill.scale = tm_scale_continuous(values = 'Peach')) +
         tm_compass(position=tm_pos_in('left', 'bottom')) +
+        tm_scalebar(position=tm_pos_out('left', 'bottom')) +
         tm_legend(title="% Latine",
                   position = tm_pos_in('right', 'top')) +
         tm_title('Percentage Latine population in PLSS sections\nwith pesticide application, \nCA, 2024', position = tm_pos_out('center', 'top'))
@@ -445,6 +446,7 @@ POV200_map <- tm_shape(eji_ca) +
         tm_polygons(lwd = 0, fill = 'Pct200pov',
             fill.scale = tm_scale_continuous(values = 'Teal')) +
         tm_compass(position=tm_pos_in('left', 'bottom'))+
+        tm_scalebar(position=tm_pos_out('left', 'bottom')) +
         tm_legend(title="% Population below\n 200% federal poverty line", 
                   position = tm_pos_in('right', 'top')) +
         tm_title('Percentage of population below 200% of the \nfederal poverty line in PLSS sections\nwith pesticide application, CA, 2024', position = tm_pos_out('center', 'top'))
@@ -458,9 +460,9 @@ tmap_arrange(HISP_map, POV200_map)
 
 This analysis will use binomial generalized linear models to examine the effects of income, ethnicity, and crop types on the proportion of pesticide sprays that would be alerted through SprayDays.  Binomial generalized linear models are chosen as they are suited to model proportions, but can handle responses at exactly 0 and 1, which are both common response values in this data. It also gives more weight to crop section combinations with greater total sprays, which is necessary as the total number of sprays is not consistent across sections or crop types. Effects will first be examined in an additive model, then compared with an interactive model to identify interactive effects at the intersection of ethnicity and income or ethnicity in crop type.
 
-Interactions between ethnicity and income have been documented across enivronmental justice research, including in the probability of drinking water violations (Switzer and Teodoro 2017). Similar interactions have been documented in the total pesticide load applied to communities such at low-income Latine communities experience the greatest pesticide application load (Libenson et al. 2024). However, different crops carry different pest risks and California's agricultural system is a combination of large, specialized industrial agriculture operations that use similar treatments cross fields, and small-scale farms that may vary considerably in pest managment strategies. Pesticide technology for some crops may be biased towards or against ingredients classified as restricted materials, causing crop type to influence the probability that pesticide application is given prior notice.
+Interactions between ethnicity and income have been documented across environmental justice research, including in the probability of drinking water violations (Switzer and Teodoro 2017). Similar interactions have been documented in the total pesticide load applied to communities: Libenson et al. (2024) found that low-income Latine communities experience the greatest pesticide application load. However, different crops carry different pest risks and California's agricultural system is a combination of large, specialized industrial agriculture operations that use similar treatments cross fields, and small-scale farms that may vary considerably in pest management strategies. Pesticide technology for some crops may be biased towards or against ingredients classified as restricted materials, causing crop type to influence the probability that pesticide application is given prior notice.
 
-It must be noted that these models are vulnearble to biases common in self-reported data and spatial data analysis. Pesticide use is entirely farmer-reported. It is possible that data is missing from small farmers who may be less aware of DPR pesticide use reporting policy. It is also possible that missing data is biased toward more hazardous pesticides as organizations may be less likely to report use of restricted or banned pesticides. Demographic data assigned to each section from census tracts likely does not reflect the exact characteristics of the section. Their is likely much more variability in demographic characteristics between sections that fall in the same census tracts than the resolution of the available data and this model consider. Additionally, observations may be spatially autocorrelation. Determining the size of the autocorrelation range in this model is outside the scope of this analysis. Further work is needed to investigate if the trends identified in this analysis remain when data is resampled to accomodate the potential spatial autocorrelation range of the models.
+It must be noted that these models are vulnerable to biases common in self-reported data and spatial data analysis. Pesticide use is entirely farmer-reported. It is possible that data is missing from small farmers who may be less aware of DPR pesticide use reporting policy. It is also possible that missing data is biased toward more hazardous pesticides as organizations may be less likely to report use of restricted or banned pesticides. Demographic data assigned to each section from census tracts likely does not reflect the exact characteristics of the section. There is likely much more variability in demographic characteristics between sections that fall in the same census tracts than the resolution of the available data and this model consider. Additionally, observations may be spatially autocorrelation. Determining the size of the autocorrelation range in this model is outside the scope of this analysis. Further work is needed to investigate if the trends identified in this analysis remain when data is resampled to accommodate the potential spatial autocorrelation range of the models.
 
 ## Additive Model
 
@@ -472,7 +474,7 @@ $$
 \text{logit}(p) &= \beta_0 + \beta_1 \text{PctLatine} + \beta_2 \text{Pct200pov} + \beta_3 \text{CropType}
 \end{aligned}
 $$
-where Non-Alert refers to a pesticide spray event that would not have been prefaced by prior alert through SprayDays, PctLatine reflect the percentage of the population in a section that is Latine, Pct200pov reflects the percentage that is 200% the federal poverty line, and CropTypes describes individual coefficients associated with each crop type category.
+where Non-Alert refers to a pesticide spray event that would not have been prefaced by prior alert through SprayDays, PctLatine reflect the percentage of the population in a section that is Latine, Pct200pov reflects the percentage that is 200% the federal poverty line, and CropTypes describes individual coefficients associated with each crop type category. If there are no effects from a given predictor on the log odds of a non-alert, predictor coefficients are not expected to differ significantly from zero at a 95% confidence level.
 
 ```{r}
 sprays_additive = glm(cbind(non_alerted, total_alerted) ~ PctLatine + Pct200pov + CropType,
@@ -486,12 +488,12 @@ summary(sprays_additive) |> xtable(
 
 ### Inference
 
-All considered variables have a significant effect on the log odds of a non-alerted spray.  Effects from various crop types are much larged than either of the considered demographic predictors.  While most crop types have a positive effect on log odds of a non-alerted spray, grain, berries, non-leafy vegetables, and legumes have a positive effect.
+All considered variables have a significant effect on the log odds of a non-alerted spray. All predictors have a coefficient that differs significantly from zero at a 95% confidence level, supporting the hypothesis that the proportion of a population that is Latine, the proportion that is below 200% of the federal poverty line, and crop type has an effect on the log odds of a non-alerted pesticide spray. Effects from various crop types are much larger than either of the considered demographic predictors.  While most crop types have a positive effect on log odds of a non-alerted spray, grain, berries, non-leafy vegetables, and legumes have a negative effect, demonstrating variability in how crops affect the log odds of a non-alerted pesticide spray.
 
 
 ## Model Comparison
 
-However, interactive effects have been previously documented in similar systems and are very likely regarding the intersectionality of ethnicity and income. To investigate interative effects, we compare the additive model to an interactive model where
+Interactive effects have been previously documented in similar systems and are very likely regarding the intersectionality of ethnicity and income. To investigate interactive effects, I compare the additive model to an interactive model where
 
 $$
 \begin{aligned}
@@ -499,7 +501,8 @@ $$
 \text{logit}(p) &= \beta_0 + \beta_1 \text{PctLatine} + \beta_2 \text{Pct200pov} + \beta_3 \text{CropTypes} +\beta_4 \text{PctLatine x Pct200pov} + \beta_5 \text{PctLatine x CropType}
 \end{aligned}
 $$
-and where CropTypes describes individual coefficients associated with each crop type category. 
+and where CropType describes individual coefficients associated with each crop type category. If there are no interactive effects from an interactive term on the log odds of a non-alert, interactive predictor coefficients are not expected to differ significantly from zero at a 95% confidence level.
+ 
 
 ```{r}
 sprays_interactive = glm(cbind(non_alerted, total_alerted) ~ PctLatine + CropType + Pct200pov + PctLatine:CropType + PctLatine:Pct200pov,
@@ -511,10 +514,10 @@ summary(sprays_interactive) |> xtable() |> kable(
     )
 ```
 
- An ANOVA is then used to determine if the cost of including the interactive terms improves the model sufficiently to justify their inclusion.
+ An ANOVA is then used to determine if the cost of including the interactive terms improves the model sufficiently to justify their inclusion. If the interactive model does not explain more variation in the log odds of a non-alerted pesticide spray, the between-group variance is not expected to differ between the models. 
 
 ```{r}
-sprays_anova = anova(sprays_additive, sprays_interactive)
+sprays_anova = anova(sprays_additive, sprays_interactive, test='F')
 sprays_anova |> mutate(Model = c("Additive", "Interactive"), .before=1)|> xtable() |> kable(
     digits = 2,
     caption = "ANOVA comparison of additive and interactive binomial generalized linear models of ethncity, income, and crop type on the probability of a non-altered pesticide spray"
@@ -522,11 +525,9 @@ sprays_anova |> mutate(Model = c("Additive", "Interactive"), .before=1)|> xtable
 ```
 ### Inference
 
-The interactive model indicates that the interactions between the proportion of the population that is Latine and most crop types have a significant effect on the log odds of a non-alerted spray; most have a positive effect.  Only the interaction with legumes has a negative effect.  The interaction between the proportion of the population that is Latine and the proportion 200% below the federal poverty line also has a significant effect on the log odds of a non-alerted spray.
+The interactive model indicates that the interactions between the proportion of the population that is Latine and most crop types have a significant effect on the log odds of a non-alerted spray (associated p-values < 0.05). Most have a positive effect, though interaction with legumes has a negative effect. The interaction between the proportion of the population that is Latine and the proportion 200% below the federal poverty line also has a significant effect on the log odds of a non-alerted spray (p < 0.05). Additionally, the interactive model explains significantly more between-group variance than the additive model (p < 0.05). 
 
-The anova indicates that the inclusion the the interactive terms better explains the variance in the distribution of the log odds of non-alerted sprays than a purely additive model.   
-
-Predicting the probility of a non-altert given the interactive model and a subset of crop types and population characteristic illustrates the variation in how the probrobability of a non-alterted spray changes with increasing rates of poverty among sections with various proportions of Latine residents and among different crops.
+Predicting the probability of a non-alerted spray given the interactive model and a subset of crop types and population characteristic illustrates the variation in how the probability of a non-alerted spray changes with increasing rates of poverty among sections with various proportions of Latine residents and among different crops.
 
 ```{r}
 # Identify Quartile E_HISP
@@ -568,15 +569,15 @@ ggplot(interaction_grid, aes(x = Pct200pov, y =prop_nonalerted, color = e_hisp_b
     theme_minimal()
 ```
 
-## Discussion
+# Discussion
 
-Low income communities are generally more likely to receive alerts for sprays than communities with a smaller percentage below 200% of the federal poverty line. However the pattern with the proportion of Latine residents varies considerably with the types of crops cultivated nearby.  There is virtually no difference in the probability of not receiving an alert for pesticide sprays for nut trees across different proportions of Latine residents, but for other crops such as berries and grains, the probability of non-alerted sprays remains higher for primariliy Latine sections.
+Low income communities are generally more likely to receive alerts for sprays than communities with a smaller percentage below 200% of the federal poverty line. However the effect of the proportion of Latine residents varies considerably with the types of crops cultivated nearby.  There is virtually no difference in the probability of not receiving an alert for pesticide sprays for nut trees across different proportions of Latine residents, but for other crops such as berries and grains, the probability of non-alerted sprays remains higher for primarily Latine sections.
 
-The wide variability among the effects from crop type on the probability of an alert may be related to the pest managment technology available for different crops and the diversity of organizations responsible for cultivating each crop.  Crops cultivated by only a few farming organizations may have less variability in the types of pesticides used, having a more consistent effect on the probability of non-alerts due to consistet use or avoidance of pesticides containing hazardous materials. Conversely, crops cultivated by many diverse organizations my have greater variability in the types of pesticides used, having greater variability in the effects on the probability of a non-alert.  Similarly, crops with limited associated pest management technology will likely have a more consistent effect than crops with a variety of available pest managment technologies.
+The wide variability among the effects from crop type on the probability of a non-alerted spray may be related to the pest management technology available for different crops and the diversity of organizations responsible for cultivating each crop.  Crops cultivated by only a few farming organizations may have less variability in the types of pesticides used, having a more consistent effect on the probability of non-alerts due to consistent use or avoidance of pesticides containing restricted materials. Conversely, crops cultivated by many diverse organizations may have greater variability in the types of pesticides used, causing greater variability in the effects on the probability of a non-alert. Similarly, crops with limited associated pest management technology will likely have a more consistent effect than crops with a variety of available pest management technologies.
 
-Overall, this analysis suggests that the current design of SprayDays effectively prioritizes pesticide alerts for low-income communities, addressing some of the disproportion impacts of pesticide exposure associated with income.  However, the design is less reliably able to address the disproptionate impacts associated with ethnicity, largely due to the huge variability of the effects of crop type.  In order to more consistently and equitably reduce pesticide exposure by giving advance warning, the DPR must explore additional avenues for obtaining advanced notice of pesticide applications to inform the SprayDays alert system.
+Overall, this analysis suggests that the current design of SprayDays effectively prioritizes pesticide alerts for low-income communities, addressing some of the disproportion impacts of pesticide exposure associated with income.  However, the design is less reliably able to address the disproportionate impacts associated with ethnicity, largely due to the variability of the effects of crop type. In order to more consistently and equitably reduce pesticide exposure by giving advance warning, the DPR must explore additional avenues for obtaining advanced notice of pesticide applications to inform the SprayDays alert system.
 
-## References
+# References
 
 California Department of Pesticide Regulation, "Department of Pesticide Regulation DPR Public Land Survey PLSNET Feature Layers." Dataset, 2025. Available: https://gis.data.ca.gov/maps/2230fc8527f5440e8221d69080d1d687/about 
 
