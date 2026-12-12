@@ -1,4 +1,4 @@
-# Investigating Bias in Spray Days 
+# Investigating Bias in SprayDays Notification System
 
 In 2025, the California Department of Pesticide Regulation (DPR) released a new bilingual tool: SprayDays. Anyone with an internet connection can sign-up to receive 24-48 hour advanced notice of pesticide sprays around a particular area in English or Spanish, and they can explore an up-to-date map of immediately upcoming sprays around the state. However, users do not receive notice of all pesticide sprays. Due to current regulation and reporting standards, only pesticides classified as 'Restricted Materials' are reported in advance of sprays to enable notifications through SprayDays. Users are not notified of sprays of any pesticides other than those designated as 'Restricted Materials'.  
 
