@@ -1,0 +1,592 @@
+---
+title: "Title"
+description: "Final project for UCSB MEDS's EDS-222 course"
+author: "Olivia Knapp"
+date: 12-11-2026
+categories: [R, MEDS, Geospatial, Agriculture, Environmental Justice]
+citation:
+    url: https://gingersknapp.github.io/posts/eaton-palisades-fires/
+image: https://www.panna.org/wp-content/uploads/2023/01/man-spray-pesticides.jpg
+code-fold: true
+---
+
+## Research Question
+
+Exposure to agriculrual pesticides has been linked to many health risks including short-term headaches and respiratory distress and long-term risk of stomach, brain, and blood cancers (Macey, 2024) Exposure monitoring is severely limited, and therefore exposure is likely underestimated. ([Lombardi et al. 2021](https://www.sciencedirect.com/science/article/pii/S0013935121003728?via%3Dihub)) A study by researchers at [UC Davis](https://environmentalhealth.ucdavis.edu/air-pollution/pesticide-exposure-research-backpacks) found measurable levels of several carcinogenic pesticides in monitors worn by members of agricultural communities. Quantifying exposure risk matters to the people living in those areas, especially to families of farm-workers who may face significant health consequences.  Low income Latine communities bear the brunt of pesticide application (Libenson et al. 2024). Advance notice of spray events can help communities limit exposure by notifying them when to avoid certain areas or stay indoors during and immediately after spray events.
+
+In 2025, the California Department of Pesticide Regulation (DPR) released a new bilingual tool: SprayDays. Anyone with an internet connection can sign-up to receive 24-48 hour advanced notice of pesticide sprays around a particular area in English or Spanish, and they can explore an up-to-date map of immediately upcoming sprays around the state. However, users do not receive notice of all pesticide sprays. Due to current regulation and reporting standards, only pesticides classified as 'Restricted Materials' are reported in advance of sprays to enable notifications through SprayDays. Users are not notified of sprays of any pesticides other than those designated as 'Restricted Materials'.  
+
+This project seeks to investigate if the design of SprayDays is likely to equitably alert communities to spray events. This analysis explores whether the probability of non-alerted spray events in an area differ by income, proportion of the community that is Latine, or crop type.  These are not necessarily considered as causal variables.  This analysis simply seeks to identify whether any of these factors relate to greater probabilities of non-alerted sprays to identify potential flaws in the equitable design of SprayDays.    
+
+```{mermaid}
+flowchart LR
+  income --> alerted_sprays
+  proportion_Latine --> alerted_sprays
+  internet_access --> alerted_sprays
+  proportion_Latine --> income
+  crop_type --> alerted_sprays
+```
+
+## Data
+
+This analysis uses data from 2024, the year prior to the release of SprayDays. This is the most recent year for which the DPR has compiled annual data on pesticide spray events from the Pesticide Use Reporting Data Source. This information is self-reported by farmers. One row represents one spray event in a Public Land Survey System 1 square mile section and records the type of pesticide used, and the amount sprayed. Spray events are located to a 1 by 1 mile section, designated through the Public Land Survey System. Only data for sections that had at least one pesticide spray in 2024 are considered. Crops are categorized into broad types combining similar USDA IR-4 crop categories including tree nuts, orchard trees, leafy vegetables, non-leafy vegetables, grains, legumes, forage/fodder, ornamental/nursery plants, other (sprays in and near agricultural structures rather than crops), and unknown (plants which have not been categorized by the IR-4 Project). Sprays are indicated as alerted if they meet the SprayDays criteria of using pesticides designated as restricted materials by the DPR. The data is then summarized according to COMTRS grid section, and crop type. Total alterted and non-alerted sprays are calculated for each crop type in each section.
+
+```{r}
+library(stars)
+library(tidyverse)
+library(stringr)
+library(tmap)
+library(knitr)
+library(kableExtra)
+library(xtable)
+
+#Census tract data
+## Read in 2024 EJScreen data and filter to 2024
+eji_ca <- st_read('eds222-final/data/EJI_2024_United_States/EJI_2024_United_States.gdb' ) |> 
+    filter(STATEABBR == 'CA') |> 
+    select(c(COUNTY, E_HISP, E_POV200, E_MINRTY)) |>
+    # Set -999 values to NA
+    mutate(E_HISP = na_if(E_HISP, -999),
+           E_POV200 = na_if(E_POV200, -999))
+
+#Spray location data
+COMTRS_grid <- st_read('eds222-final/data/dd0b26ef-9fb1-4319-a5a4-dda3ab3ff58d.gdb') |> rename(COMTRS = CO_MTRS) |> select(c(CO_NAME, COUNTY_CD, COMTRS))
+
+#Spray data
+sprays <- read.csv('eds222-final/data/241302422499509_261129215119.txt', sep = '	')
+
+# List materials that are restricted and therefore reported through SprayDays
+restricted_materials <- c('acrolein', 
+'aldicarb',
+'all dust',
+'aluminum phosphide',
+'4-amino pyridine',
+'azinphos-methyl',
+'brodifacoum',
+'bromadiolone',
+'calcium cyanide',
+'carbaryl',
+'carbofuran',
+'chloropicrin',
+'3-chloro-p-toluidine hydrochloride',
+'chlorpyrifos',
+'dazomet',
+'dicamba',
+'2,4-dichlorophenoxyacetic acid', '2,4-d',
+'2,4-dichlorophenoxybutyric acid', '2,4-db',
+'2,4-dichlorophenoxypropionic acid',  '2,4-dp',
+'1,3-dichloropropene', '1,3-d',
+'difenacoum',
+'difethialone',
+'disulfoton',
+'endosulfan',
+'ethoprop',
+'fenamiphos',
+'lindane',
+'magnesium phosphide',
+'metam sodium',
+'methamidophos',
+'methidathion',
+'methomyl',
+'methyl bromide',
+'2-methyl-4-chlorophenoxyacetic acid', 'mcpa',
+'methyl iodide',
+'methyl isothiocyanate', 'mitc',
+'mevinphos',
+'molinate',
+'oxydemeton-methyl',
+'paraquat',
+'parathion-methyl',
+'phorate',
+'phosphine gas',
+'potassium n-methyldithiocarbamate', 'metam-potassium',
+'propanil', '3,4-dichloropropionanilide',
+'sodium cyanide',
+'sodium fluoroacetate', 'compound_1080',
+'sodium tetrathiocarbonate',
+'strychnine',
+'sulfotepp',
+'sulfuryl fluoride',
+'thiobencarb',
+'tribufos',
+'tributyltin', 'organotin',
+'zinc phosphide') |> str_to_upper()
+
+# Create a list of the unique values in sprays[CHEMICAL_NAME]
+chem_name <- unique(sprays$CHEMICAL_NAME)
+chem_unique <- data.frame(chem_name)
+
+# Identify which values match restricted materials
+alerted = c() 
+for (i in chem_unique$chem_name){
+    hazmat = any(str_detect(restricted_materials, i))
+    alerted = append(alerted, hazmat)
+}
+chem_unique <- chem_unique |> mutate(
+    CHEMICAL_NAME = chem_name,
+    ALERTED = alerted
+)
+# Join to spray data and add an ID to each row
+sprays = sprays |> left_join(y = chem_unique, by = 'CHEMICAL_NAME') |> 
+    mutate(ID = seq(1, nrow(sprays)))
+
+# Reduce number of crop type categories
+sprays <- sprays |> mutate(
+    CropType = fct_collapse(SITE_NAME, 
+        "Orchard Trees" = c(
+                #Stone Fruit and Pomes
+                    "APPLE",
+                    "APRICOT",
+                    "AVOCADO (ALL OR UNSPEC)",
+                    "CHERRY",
+                    "NECTARINE",
+                    "OLIVE (ALL OR UNSPEC)",
+                    "PEACH",
+                    "PEAR",
+                    "PEAR, ASIAN (ORIENTAL PEAR, YA, YA LI, NASHI)",
+                    "PLUM (INCLUDES WILD PLUMS FOR HUMAN CONSUMPTION)",
+                    "PLUOT",
+                    "POME FRUITS (ALL OR UNSPEC)",
+                    "POMEGRANATE (MISCELLANEOUS FRUIT)",
+                    "PRUNE",
+                    "QUINCE",
+                    "STONE FRUITS (ALL OR UNSPEC)",
+                #"Citrus" =c(
+                    "CITRUS FRUITS (ALL OR UNSPEC)",
+                    "CITRUS HYBRIDS OTHER THAN TANGELO",
+                    "GRAPEFRUIT",
+                    "KUMQUAT (ALL OR UNSPEC)",
+                    "LEMON",
+                    "LIME (MEXICAN LIME, ETC.)",
+                    "ORANGE (ALL OR UNSPEC)",
+                    "POMELO (SHADDOCK) (CITRUS GRANDIS)",
+                    "TANGELO",
+                    "TANGERINE (MANDARIN, SATSUMA, MURCOTT, ETC.)"),
+        "Tree Nuts" = c("ALMOND",
+                    "CHESTNUT",
+                    "CHICORY (ALL OR UNSPEC)",
+                    "NUT CROPS, NUT TREES (ALL OR UNSPEC)",
+                    "PECAN",
+                    "PISTACHIO (PISTACHE NUT)",
+                    "WALNUT (ENGLISH WALNUT, PERSIAN WALNUT)"),
+        "Non-Leafy Vegetables" = c(
+                # Cucurbits
+                    "BITTER MELON (BALSAM PEAR, BITTER GOURD)",
+                    "CANTALOUPE",
+                    "CHAYOTE (CHRISTOPHENES)",
+                    "CUCUMBER (PICKLING, CHINESE, ETC.)",
+                    "GOURDS (EDIBLE)",
+                    "GOURDS (ALL OR UNSPEC)",
+                    "MELONS",
+                    "PUMPKIN",
+                    "SQUASH (ALL OR UNSPEC)",
+                    "SQUASH (SUMMER)",
+                    "SQUASH (WINTER) (HUBBARD SQUASH, CALABAZA, ETC.)",
+                    "SQUASH (ZUCCHINI)",
+                    "WATERMELONS",
+                #"Tubers" = c(
+                    "CARROTS, GENERAL",
+                    "BEETS, GENERAL",
+                    "BEETS, TABLE, RED, OR GARDEN (LEAFY VEGETABLE)",
+                    "CHINESE RADISH/DAIKON (LOBOK, JAPANESE RADISH)",
+                    "GINGER (GINGER ROOT, COMMON GINGER)",
+                    "HORSERADISH (ALL OR UNSPEC)",
+                    "PARSNIP",
+                    "POTATO (WHITE, IRISH, RED, RUSSET)",
+                    "RADISH",
+                    "ROOT CROPS (ALL OR UNSPEC)",
+                    "RUTABAGA (SWEDE, SWEDISH TURNIP)",
+                    "SUGARBEET, GENERAL",
+                    "SWEET POTATO",
+                    "TURNIP (TURNIP GREENS)",
+                    "TURNIP, GENERAL",
+                    "YAMS, TRUE (LISBON & WHITE YAM)",
+                # "Bulb veg" = c(
+                    "GARLIC",
+                    "LEEK",
+                    "ONION (DRY, SPANISH, WHITE, YELLOW, RED, ETC.)",
+                    "ONIONS (GREEN)",
+                    "SHALLOT, ONIONS (SHALLOT)",
+                #"Fruiting veg" = c(
+                    "EGGPLANT (ORIENTAL EGGPLANT)",
+                    "FRUITING VEGETABLES (ALL OR UNSPEC)",
+                    "PEPPERS (FRUITING VEGETABLE), (BELL,CHILI, ETC.)",
+                    "PIMENTO (PIMIENTO TYPE PEPPER)",
+                    "TOMATILLO",
+                    "TOMATO",
+                    "TOMATOES, FOR PROCESSING/CANNING",
+                #"Herbs and Spices/Ornamental" = c(
+                    "BASIL (BUSH, GARDEN, SWEET)",
+                    "CHIVE (SIBERICUM)",
+                    "CILANTRO (CHINESE PARSLEY, CORIANDER LEAVES)",
+                    "DILL",
+                    "EDIBLE FLOWERS",
+                    "FENNEL (ALL OR UNSPEC)",
+                    "FLAVORING AND SPICE CROPS (ALL OR UNSPEC)",
+                    "LEMONGRASS",
+                    "MARJORAM, SWEET (OREGANO)",
+                    "MINT (ALL OR UNSPEC)",
+                    "PARSLEY (LEAFY VEGETABLE)",
+                    "PEPPERS (CHILI TYPE) (FLAVORING AND SPICE CROP)",
+                    "ROSEMARY",
+                    "SAGE (ALL OR UNSPEC) (FLAVORING AND SPICE CROP)",
+                    "TARRAGON (ESTRAGON)",
+                    "THYME (COMMON THYME)"),
+        "Berries and Small Fruits" = c("BLACKBERRY",
+                    "BLUEBERRY",
+                    "BOYSENBERRY (BOYSENS)",
+                    "BUSHBERRIES (BUSHFRUITS)",
+                    "GOOSEBERRY",
+                    "GRAPES",
+                    "GRAPES, WINE",
+                    "LOGANBERRY (LOGANS)",
+                    "MULBERRY",
+                    "OLALLIE BERRY",
+                    "RASPBERRY (ALL OR UNSPEC)",
+                    "SMALL FRUITS (ALL OR UNSPECIFIED)",
+                    "STRAWBERRY (ALL OR UNSPEC)"),
+        "Leafy Vegetables" = c("ARTICHOKE (GLOBE) (ALL OR UNSPEC)",
+                    "ASPARAGUS (SPEARS, FERNS, ETC.)",
+                    "CELERIAC (CELERY ROOT)",
+                    "ARRUGULA (ROQUETTE, ROCKET SALAD, ARUGULA)",
+                    "BOK CHOY (CHOY SUM, PAK CHOI)",
+                    "BROCCOLI",
+                    "BROCCOLI RAAB (RAPA, ITALIAN TURNIP, RAPINI)",
+                    "BRUSSELS SPROUTS",
+                    "CABBAGE",
+                    "CABBAGE, SAVOY",
+                    "CAULIFLOWER",
+                    "CELERY, GENERAL",
+                    "CHERVIL (SALAD CHERVIL)",
+                    "CHINESE AMARANTH (CHINESE SPINACH, TAMPALA, YIN CHOY)",
+                    "CHINESE BROCCOLI (WHITE FLOWERING) (GAI LON)",
+                    "CHINESE CABBAGE (NAPA, WONG BOK, CELERY CABBAGE)",
+                    "CHINESE GREENS, CHINESE LEAFY VEGETABLES",
+                    "CHRYSANTHEMUM, EDIBLE LEAVED",
+                    "COLE CROPS (ALL OR UNSPEC)",
+                    "COLLARDS",
+                    "CRESS, UPLAND (WINTER CRESS, SPRING CRESS)",
+                    "ENDIVE (ESCAROLE)",
+                    "GAI CHOY (LOOSE LEAF)",
+                    "GAI LON",
+                    "DANDELION (CHINESE DANDELION, GOW GAY)",
+                    "INDIAN AMARANTH (HINN CHOY, KALUNAY)",
+                    "KALE",
+                    "KOHLRABI",
+                    "LEAFY VEGETABLES (ALL OR UNSPEC)",
+                    "LETTUCE, HEAD (ALL OR UNSPEC)",
+                    "LETTUCE, LEAF (ALL OR UNSPEC)",
+                    "MUSTARD GREENS, (LEAFY VEGETABLE)",
+                    "MUSTARD, CURLED (MIZUNA)",
+                    "MUSTARD, GENERAL",
+                    "RADICCHIO",
+                    "SPINACH",
+                    "SPINACH, CEYLON",
+                    "SWISS CHARD (SPINACH BEET)",
+                    "WATERCRESS",
+                    "CHRYSANTHEMUM, GARLAND (CROWN DAISY)"),
+        "Forage/Fodder" = c("ALFALFA (FORAGE - FODDER) (ALFALFA HAY)",
+                    "ALFALFA-GRASS MIXTURE", 
+                    "BARLEY (FORAGE - FODDER)",
+                    "BERMUDAGRASS (FORAGE - FODDER)",
+                    "CLOVER (ALL OR UNSPEC) (FORAGE - FODDER)",
+                    "CORN (FORAGE - FODDER)",
+                    "FORAGE - FODDER GRASSES (ALL OR UNSPEC) (HAY)",
+                    "GRASSES GROWN FOR SEED (ALL OR UNSPEC)",
+                    "LEGUMES & OTHER NONGRASS CROPS FOR FORAGE-FODDER",
+                    "LOVEGRASS, TEFF (FORAGE - FODDER)",
+                    "OATS (FORAGE - FODDER)",
+                    "ORCHARDGRASS (FORAGE - FODDER)",
+                    "PASTURES (GRASSES) (FORAGE - FODDER)",
+                    "RYEGRASS, PERENNIAL (FORAGE - FODDER)",
+                    "SORGHUM (FORAGE - FODDER) (SORGO, ETC.)",
+                    "SUDANGRASS (FORAGE - FODDER) (SORGHUM SUDANESE)",
+                    "SUGARBEET (FORAGE-FODDER) (SUGARBEET TOPS)",
+                    "TIMOTHY (FORAGE - FODDER)",
+                    "WHEAT (FORAGE - FODDER)"),
+        "Other" = c("AQUATIC AREAS, WATER AREAS (ALL OR UNSPEC)",
+                    "BEEHIVES (ALL OR UNSPEC)",
+                    "BUILDINGS AND STRUCTURES (NON-AG OUTDOOR)",
+                    "COMMERCIAL, INSTITUTIONAL OR INDUSTRIAL AREAS",
+                    "COMMODITY FUMIGATION",
+                    "DAIRY FARM MILK HANDLING FACIL. & EQUIP. (UNSPEC)",
+                    "FALLOW OR IDLE LAND (HEADLANDS OF FIELDS, ETC.)",
+                    "FARM OR AG STRUCTURES AND EQUIP. (ALL OR UNSPEC)",
+                    "FOOD PROCESSING/HANDLING PLANT/AREA (ALL/UNSPEC)",
+                    "FUMIGATION, OTHER",
+                    "HOUSEHOLD OR DOMESTIC DWELLINGS (ALL OR UNSPEC)",
+                    "IRRIGATION SYSTEMS (DITCHES, CANAL BANKS, ETC.)",
+                    "LANDSCAPE MAINTENANCE",
+                    "RECREATIONAL AREAS, TENNIS COURTS, PARKS, ETC.",
+                    "REGULATORY PEST CONTROL",
+                    "RESEARCH COMMODITY",
+                    "RIGHTS OF WAY",
+                    "SOIL APPLICATION, PREPLANT-OUTDOOR (SEEDBEDS,ETC.)",
+                    "STORAGE AREAS & PROCESSING EQUIPMENT (ALL/UNSPEC)",
+                    "STRUCTURAL PEST CONTROL",
+                    "UNCULTIVATED AGRICULTURAL AREAS (ALL OR UNSPEC)",
+                    "UNCULTIVATED NON-AG AREAS (ALL OR UNSPEC)",
+                    "VERTEBRATE PEST CONTROL",
+                    # "Textile" = c(
+                    "COTTON, GENERAL",
+                    "INDUSTRIAL HEMP",
+                    # "Pasture" = c(
+                    "ANIMAL HUSBANDRY PREMISES",
+                    "PASTURES (ALL OR UNSPEC)",
+                    "RANGELAND (ALL OR UNSPEC)"),
+        "Unknown" = c("HOPS",
+                    "GUAYULE (RUBBER CROP)",
+                    "FRUITS (DRIED OR DEHYDRATED)",
+                    "CANNABIS (ALL OR UNSPECIFIED)",
+                    "BEVERAGE CROPS (ALL OR UNSPEC)",
+                    "AGAVE",
+                    "OKRA (GUMBO)",
+                    "ORCHARDS (FRUIT/NUT ETC)",
+                    "VEGETABLES (ALL OR UNSPEC)",
+                #"Mushrooms" = c(
+                    "MUSHROOM HOUSE SOILS, MUSHROOM CASING SOILS",
+                    "MUSHROOM HOUSES (ALL OR UNSPEC)",
+                    "MUSHROOMS",
+                # "Seeds/Oils" = c(
+                    "ALOE VERA (OIL CROP)",
+                    "RAPE (ALL OR UNSPEC)",
+                    "SAFFLOWER, GENERAL",
+                    "SUNFLOWER, GENERAL",
+                #"Tropical/Suptropical Fruits" = c(
+                    "CHERIMOYA",
+                    "DATE",
+                    "FIG",
+                    "GUAVA (SUBTROPICAL AND TROPICAL FRUIT)",
+                    "JUJUBE",
+                    "KIWI FRUIT FUZZY",
+                    "KIWI FRUIT HARDY",
+                    "MANGO",
+                    "PERSIMMON",
+                    "SUBTROPICAL AND TROPICAL FRUIT (ALL OR UNSPEC)",
+                    "SUGARCANE (SUGAR CROP) (RATOON, SUGARCANE STUBBLE)"),
+        "Legumes" = c("BEAN, BROAD (FAVA, HORSE BEAN) (ALL/UNSPEC)",
+                    "BEANS (ALL OR UNSPEC)",
+                    "BEANS, DRIED-TYPE",
+                    "BEANS, LIMA (ALL OR UNSPEC)",
+                    "BEANS, SUCCULENT (OTHER THAN LIMA)",
+                    "GARBANZOS (INCLUDING CHICK PEAS)",
+                    "PEAS, GENERAL",
+                    "SOYBEANS (ALL OR UNSPEC)"),
+        "Ornamental/Nursery" = c("CHRISTMAS TREE PLANTATIONS",
+                    "FOREST TREES - NURSERY STOCK",
+                    "FOREST TREES, FOREST LANDS (ALL OR UNSPEC)",
+                    "N-GRNHS GRWN CUT FLWRS OR GREENS",
+                    "N-GRNHS GRWN PLANTS IN CONTAINERS",
+                    "N-GRNHS GRWN TRNSPLNT/PRPGTV MTRL",
+                    "N-OUTDR CONTAINER/FLD GRWN PLANTS",
+                    "N-OUTDR GRWN CUT FLWRS OR GREENS",
+                    "N-OUTDR GRWN TRNSPLNT/PRPGTV MTRL",
+                    "ORNAMENTAL SOD FARM (TURF)",
+                    "ORNAMENTAL TURF (ALL OR UNSPEC)",
+                    "POTTING SOIL, (NURSERY AND HOUSEHOLD)",
+                    "TURF, GOLF COURSE (FAIRWAYS, GREENS, ROUGH)"),
+        "Grain" = c("BARLEY, GENERAL", 
+                    "CORN, FIELD AND/OR FORAGE (ALL OR UNSPEC)",
+                    "CORN, HUMAN CONSUMPTION",
+                    "CORN, FIELD, DENT (GRAIN CROP)",
+                    "GRAIN CROPS (ALL OR UNSPEC)",
+                    "MILLET (ALL OR UNSPEC)",
+                    "OATS, GENERAL",
+                    "RICE (ALL OR UNSPEC)",
+                    "RICE, WILD (GRAIN CROP)",
+                    "RYE (ALL OR UNSPEC)",
+                    "SORGHUM/MILO  GENERAL",
+                    "TRITICALE (GRAIN CROP)",
+                    "WHEAT, GENERAL")))
+```
+
+These sections are then spatially joined with area-weighted 2024 demographic data from the Environmental Justice Index, including the percentage of the population that is below 200% of the federal poverty line and the percentage of Latine residents.
+
+```{r}
+# Identify the total number of sprays and altered sprays in each section/crop combination
+sprays_grouped <- sprays |> summarize(
+    total_sprays = n(),
+    total_alerted = sum(ALERTED),
+    .by = c(COMTRS, CropType)
+) |> mutate(
+    prop_alerted = (total_alerted/total_sprays),
+    non_alerted = (total_sprays - total_alerted))
+#Merge spray data and location data
+sprays_spatial <- left_join(sprays_grouped, COMTRS_grid, by = 'COMTRS', relationship = 'many-to-many') |> st_as_sf(sf_column_name= 'SHAPE', crs = 'EPSG:3310') |> arrange(desc(COMTRS),.by_group = TRUE)
+
+# Match CRS
+if(st_crs(sprays_spatial) == st_crs(eji_ca)){
+}else{eji_ca <- st_transform(eji_ca, crs = st_crs(sprays_spatial))}
+
+# Calculate area-weighted proportion Latine population and proportion < 200% below the poverty line
+sprays_eji <- sprays_spatial |> mutate(
+    E_HISP <- st_interpolate_aw(eji_ca["E_HISP"], to = sprays_spatial, extensive = FALSE, keep_NA = TRUE),
+    E_POV200 <- st_interpolate_aw(eji_ca['E_POV200'], to = sprays_spatial, extensive = FALSE, keep_NA = TRUE)) |> rename(PctLatine=E_HISP, Pct200pov=E_POV200) |> drop_na()
+```
+
+Much of California's agriculture is concentrated in the central valley, though it occurs throughout the state.  Areas with agricultural fields vary widely in their economic and demographic make-up.
+
+
+```{r}
+# Map EJ characteristics of non-organic farming areas in California
+HISP_map <-tm_shape(eji_ca) +
+        tm_polygons(lwd = 0, fill = 'darkgray') +
+    tm_shape(sprays_eji) +
+        tm_polygons(lwd = 0, fill = 'PctLatine',
+            fill.scale = tm_scale_continuous(values = 'Peach')) +
+        tm_compass(position=tm_pos_in('left', 'bottom')) +
+        tm_legend(title="% Latine",
+                  position = tm_pos_in('right', 'top')) +
+        tm_title('Percentage Latine population in PLSS sections\nwith pesticide application, \nCA, 2024', position = tm_pos_out('center', 'top'))
+
+POV200_map <- tm_shape(eji_ca) +
+        tm_polygons(lwd = 0, fill='darkgray') +
+    tm_shape(sprays_eji) +
+        tm_polygons(lwd = 0, fill = 'Pct200pov',
+            fill.scale = tm_scale_continuous(values = 'Teal')) +
+        tm_compass(position=tm_pos_in('left', 'bottom'))+
+        tm_legend(title="% Population below\n 200% federal poverty line", 
+                  position = tm_pos_in('right', 'top')) +
+        tm_title('Percentage of population below 200% of the \nfederal poverty line in PLSS sections\nwith pesticide application, CA, 2024', position = tm_pos_out('center', 'top'))
+    
+tmap_arrange(HISP_map, POV200_map)
+```
+
+# Analysis 
+
+## Plan
+
+This analysis will use binomial generalized linear models to examine the effects of income, ethnicity, and crop types on the proportion of pesticide sprays that would be alerted through SprayDays.  Binomial generalized linear models are chosen as they are suited to model proportions, but can handle responses at exactly 0 and 1, which are both common response values in this data. It also gives more weight to crop section combinations with greater total sprays, which is necessary as the total number of sprays is not consistent across sections or crop types. Effects will first be examined in an additive model, then compared with an interactive model to identify interactive effects at the intersection of ethnicity and income or ethnicity in crop type.
+
+Interactions between ethnicity and income have been documented across enivronmental justice research, including in the probability of drinking water violations (Switzer and Teodoro 2017). Similar interactions have been documented in the total pesticide load applied to communities such at low-income Latine communities experience the greatest pesticide application load (Libenson et al. 2024). However, different crops carry different pest risks and California's agricultural system is a combination of large, specialized industrial agriculture operations that use similar treatments cross fields, and small-scale farms that may vary considerably in pest managment strategies. Pesticide technology for some crops may be biased towards or against ingredients classified as restricted materials, causing crop type to influence the probability that pesticide application is given prior notice.
+
+It must be noted that these models are vulnearble to biases common in self-reported data and spatial data analysis. Pesticide use is entirely farmer-reported. It is possible that data is missing from small farmers who may be less aware of DPR pesticide use reporting policy. It is also possible that missing data is biased toward more hazardous pesticides as organizations may be less likely to report use of restricted or banned pesticides. Demographic data assigned to each section from census tracts likely does not reflect the exact characteristics of the section. Their is likely much more variability in demographic characteristics between sections that fall in the same census tracts than the resolution of the available data and this model consider. Additionally, observations may be spatially autocorrelation. Determining the size of the autocorrelation range in this model is outside the scope of this analysis. Further work is needed to investigate if the trends identified in this analysis remain when data is resampled to accomodate the potential spatial autocorrelation range of the models.
+
+## Additive Model
+
+The first regression considers an additive model with no interaction between income, ethnicity, or crop type. It assumes that all three predictors are independent. It can be described such that
+
+$$
+\begin{aligned}
+\text{Non-Alert} &\sim \text{Binomial}(p)\\
+\text{logit}(p) &= \beta_0 + \beta_1 \text{PctLatine} + \beta_2 \text{Pct200pov} + \beta_3 \text{CropType}
+\end{aligned}
+$$
+where Non-Alert refers to a pesticide spray event that would not have been prefaced by prior alert through SprayDays, PctLatine reflect the percentage of the population in a section that is Latine, Pct200pov reflects the percentage that is 200% the federal poverty line, and CropTypes describes individual coefficients associated with each crop type category.
+
+```{r}
+sprays_additive = glm(cbind(non_alerted, total_alerted) ~ PctLatine + Pct200pov + CropType,
+    family = binomial(link = "logit"),
+    data = sprays_eji)
+summary(sprays_additive) |> xtable(
+    ) |> kable(digits=2, 
+        nice.names=TRUE,
+        caption = "Additive binomial generalized linear regression model of the effects of ethncity, income, and crop type on the probability of a non-altered pesticide spray") |> kable_styling(latex_options = 'HOLD_posiiton')
+```
+
+### Inference
+
+All considered variables have a significant effect on the log odds of a non-alerted spray.  Effects from various crop types are much larged than either of the considered demographic predictors.  While most crop types have a positive effect on log odds of a non-alerted spray, grain, berries, non-leafy vegetables, and legumes have a positive effect.
+
+
+## Model Comparison
+
+However, interactive effects have been previously documented in similar systems and are very likely regarding the intersectionality of ethnicity and income. To investigate interative effects, we compare the additive model to an interactive model where
+
+$$
+\begin{aligned}
+\text{Non-Alert} &\sim \text{Binomial}(p) \\
+\text{logit}(p) &= \beta_0 + \beta_1 \text{PctLatine} + \beta_2 \text{Pct200pov} + \beta_3 \text{CropTypes} +\beta_4 \text{PctLatine x Pct200pov} + \beta_5 \text{PctLatine x CropType}
+\end{aligned}
+$$
+and where CropTypes describes individual coefficients associated with each crop type category. 
+
+```{r}
+sprays_interactive = glm(cbind(non_alerted, total_alerted) ~ PctLatine + CropType + Pct200pov + PctLatine:CropType + PctLatine:Pct200pov,
+    family = binomial(link = "logit"),
+    data = sprays_eji)
+summary(sprays_interactive) |> xtable() |> kable(
+        digits = 2,
+        caption = "Interactive binomial generalized linear regression model of the effects of ethncity, income, and crop type on the probability of a non-altered pesticide spray"
+    )
+```
+
+ An ANOVA is then used to determine if the cost of including the interactive terms improves the model sufficiently to justify their inclusion.
+
+```{r}
+sprays_anova = anova(sprays_additive, sprays_interactive)
+sprays_anova |> mutate(Model = c("Additive", "Interactive"), .before=1)|> xtable() |> kable(
+    digits = 2,
+    caption = "ANOVA comparison of additive and interactive binomial generalized linear models of ethncity, income, and crop type on the probability of a non-altered pesticide spray"
+)
+```
+### Inference
+
+The interactive model indicates that the interactions between the proportion of the population that is Latine and most crop types have a significant effect on the log odds of a non-alerted spray; most have a positive effect.  Only the interaction with legumes has a negative effect.  The interaction between the proportion of the population that is Latine and the proportion 200% below the federal poverty line also has a significant effect on the log odds of a non-alerted spray.
+
+The anova indicates that the inclusion the the interactive terms better explains the variance in the distribution of the log odds of non-alerted sprays than a purely additive model.   
+
+Predicting the probility of a non-altert given the interactive model and a subset of crop types and population characteristic illustrates the variation in how the probrobability of a non-alterted spray changes with increasing rates of poverty among sections with various proportions of Latine residents and among different crops.
+
+```{r}
+# Identify Quartile E_HISP
+Q1 <- as.numeric(quantile(sprays_eji$PctLatine, 0.25, na.rm = TRUE))
+Q2 <- as.numeric(quantile(sprays_eji$PctLatine, 0.5, na.rm = TRUE))
+Q3 <- as.numeric(quantile(sprays_eji$PctLatine, 0.75, na.rm = TRUE))
+
+e_hisp_breaks <- c(0, Q1, Q2, Q3, 100)
+
+# Plot curves for when Crop_TYPE = Tree Nuts, Leafy Vegetables, Grain, and Berries and Small Fruits,  
+crop_sample <- c('Tree Nuts', 'Grain', 'Legumes', 'Berries and Small Fruits')
+# Create prediction grid
+interaction_grid <- expand_grid()
+for (crop in crop_sample){
+        interaction_grid_new <- expand_grid(
+        Pct200pov = seq(0, 100, length.out=101),
+        PctLatine = c(25, 38, 50, 75),
+        CropType = crop)
+        interaction_grid <- bind_rows(interaction_grid, interaction_grid_new)
+    } 
+interaction_grid <- interaction_grid |> drop_na()
+    
+interaction_grid <- interaction_grid |> mutate(
+    e_hisp_bin = cut(PctLatine, breaks = e_hisp_breaks, include.lowest = TRUE)
+)
+
+interaction_grid$prop_nonalerted <- predict(
+    sprays_interactive,
+    newdata = interaction_grid,
+    type = 'response'
+)
+
+# Plot curves
+ggplot(interaction_grid, aes(x = Pct200pov, y =prop_nonalerted, color = e_hisp_bin)) +
+    geom_line(linewidth = 1.5) +
+    scale_color_discrete("% Latine Quantiles", palette='PuOr') +
+    labs(x = "% Population 200% below federal poverty line", y = "Probability of a non-alert") +
+    facet_wrap(~CropType) +
+    theme_minimal()
+```
+
+## Discussion
+
+Low income communities are generally more likely to receive alerts for sprays than communities with a smaller percentage below 200% of the federal poverty line. However the pattern with the proportion of Latine residents varies considerably with the types of crops cultivated nearby.  There is virtually no difference in the probability of not receiving an alert for pesticide sprays for nut trees across different proportions of Latine residents, but for other crops such as berries and grains, the probability of non-alerted sprays remains higher for primariliy Latine sections.
+
+The wide variability among the effects from crop type on the probability of an alert may be related to the pest managment technology available for different crops and the diversity of organizations responsible for cultivating each crop.  Crops cultivated by only a few farming organizations may have less variability in the types of pesticides used, having a more consistent effect on the probability of non-alerts due to consistet use or avoidance of pesticides containing hazardous materials. Conversely, crops cultivated by many diverse organizations my have greater variability in the types of pesticides used, having greater variability in the effects on the probability of a non-alert.  Similarly, crops with limited associated pest management technology will likely have a more consistent effect than crops with a variety of available pest managment technologies.
+
+Overall, this analysis suggests that the current design of SprayDays effectively prioritizes pesticide alerts for low-income communities, addressing some of the disproportion impacts of pesticide exposure associated with income.  However, the design is less reliably able to address the disproptionate impacts associated with ethnicity, largely due to the huge variability of the effects of crop type.  In order to more consistently and equitably reduce pesticide exposure by giving advance warning, the DPR must explore additional avenues for obtaining advanced notice of pesticide applications to inform the SprayDays alert system.
+
+## References
+
+Libenson, A., Karasaki, S., Cushing, L. J., Tran, T., Rempel, J. L., Morello-Frosch, R., & Pace, C. E. (2024). PFAS-Contaminated Pesticides Applied near Public Supply Wells Disproportionately Impact Communities of Color in California. ACS ES&T water, 4(6), 2495–2503. [https://doi.org/10.1021/acsestwater.3c00845] 
+
+Macey, G., Farrell, C., Anderson, K., Garcia, A., Martinez, Y., Sellen, J., … Weller, M. (2024). Pesticide Use and Civil Rights in Central California: Slow Violence and the State. Environment: Science and Policy for Sustainable Development, 66(6), 6–24. [https://doi.org/10.1080/00139157.2024.2394005]
+
+Switzer, D., & Teodoro, M. P. (2017). The color of drinking water: Class, race, ethnicity, and Safe Drinking Water Act compliance. Journal AWWA, 109(9), 40–45. https://doi.org/10.5942/jawwa.2017.109.0128
+
+Photo Credit: 
+Pesticide Action and Agroecology Network (n.d.) Myths & Facts About Pesticides. PAN, https://www.panna.org/resources/myths-facts/ 
+
+
+
+ 
