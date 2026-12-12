@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.19">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Olivia Knapp">
+<meta name="dcterms.date" content="2026-12-11">
+<meta name="description" content="Final project for UCSB MEDS’s EDS-222 course">
+
+<title>Investigating Bias in SprayDays Notification System</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="blog-post_files/libs/clipboard/clipboard.min.js"></script>
+<script src="blog-post_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="blog-post_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="blog-post_files/libs/quarto-html/popper.min.js"></script>
+<script src="blog-post_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="blog-post_files/libs/quarto-html/anchor.min.js"></script>
+<link href="blog-post_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="blog-post_files/libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="blog-post_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="blog-post_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="blog-post_files/libs/bootstrap/bootstrap-9dd7721550c253e6efb7c8fb0926b766.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script src="blog-post_files/libs/quarto-diagram/mermaid.min.js"></script>
+<script src="blog-post_files/libs/quarto-diagram/mermaid-init.js"></script>
+<link href="blog-post_files/libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<script src="blog-post_files/libs/kePrint-0.0.1/kePrint.js"></script>
+<link href="blog-post_files/libs/lightable-0.0.1/lightable.css" rel="stylesheet">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="fullcontent quarto-light">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Investigating Bias in SprayDays Notification System</h1>
+  <div class="quarto-categories">
+    <div class="quarto-category">R</div>
+    <div class="quarto-category">MEDS</div>
+    <div class="quarto-category">Geospatial</div>
+    <div class="quarto-category">Agriculture</div>
+    <div class="quarto-category">Environmental Justice</div>
+  </div>
+  </div>
+
+<div>
+  <div class="description">
+    Final project for UCSB MEDS’s EDS-222 course
+  </div>
+</div>
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Olivia Knapp </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">December 11, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><img src="https://www.panna.org/wp-content/uploads/2023/01/man-spray-pesticides.jpg" class="img-fluid" alt="Person hand-spraying pesticides in a rice field"> <em>Photo Credit: Pesticide Action and Agroecology Network</em></p>
+<p>Exposure to agricultural pesticides has been linked to many health risks including short-term headaches and respiratory distress and long-term risk of stomach, brain, and blood cancers (Macey, 2024) Exposure monitoring is severely limited, and therefore exposure is likely underestimated. (<a href="https://www.sciencedirect.com/science/article/pii/S0013935121003728?via%3Dihub">Lombardi et al.&nbsp;2021</a>) A study by researchers at <a href="https://environmentalhealth.ucdavis.edu/air-pollution/pesticide-exposure-research-backpacks">UC Davis</a> found measurable levels of several carcinogenic pesticides in monitors worn by members of agricultural communities. Quantifying exposure risk matters to the people living in those areas, especially to families of farm-workers who may face significant health consequences. Low-income Latine communities bear the brunt of pesticide application (Libenson et al.&nbsp;2024). Advance notice of spray events can help communities limit exposure by notifying them when to avoid certain areas or stay indoors during and immediately after spray events.</p>
+<p>In 2025, the California Department of Pesticide Regulation (DPR) released a new bilingual tool: SprayDays. Anyone with an internet connection can sign-up to receive 24-48 hour advanced notice of pesticide sprays around a particular area in English or Spanish, and they can explore an up-to-date map of immediately upcoming sprays around the state. However, users do not receive notice of all pesticide sprays. Due to current regulation and reporting standards, only pesticides classified as ‘Restricted Materials’ are reported in advance of sprays to enable notifications through SprayDays. Users are not notified of sprays of any pesticides other than those designated as ‘Restricted Materials’.</p>
+<p>This project seeks to investigate if the design of SprayDays is likely to equitably alert communities to spray events. This analysis explores whether the probability of non-alerted spray events in an area differ by income, proportion of the community that is Latine, or crop type. These are not necessarily considered as causal variables. This analysis simply seeks to identify whether any of these factors relate to greater probabilities of non-alerted sprays to identify potential flaws in the equitable design of SprayDays.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">flowchart LR
+  income --&gt; alerted_sprays
+  proportion_Latine --&gt; alerted_sprays
+  proportion_Latine --&gt; income
+  crop_type --&gt; alerted_sprays
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<section id="data" class="level1">
+<h1>Data</h1>
+<p>This analysis uses data from 2024, the year prior to the release of SprayDays. This is the most recent year for which the DPR has compiled annual data on pesticide spray events from the Pesticide Use Reporting Data Source. This information is self-reported by farmers. One row represents one spray event in a Public Land Survey System 1 square mile section and records the type of pesticide used, and the amount sprayed. Spray events are located to a 1 by 1 mile section, designated through the Public Land Survey System. Only data for sections that had at least one pesticide spray in 2024 are considered. Crops are categorized into broad types combining similar USDA IR-4 crop categories including tree nuts, orchard trees, leafy vegetables, non-leafy vegetables, grains, legumes, forage/fodder, ornamental/nursery plants, other (sprays in and near agricultural structures rather than crops), and unknown (plants which have not been categorized by the IR-4 Project). Sprays are indicated as alerted if they meet the SprayDays criteria of using pesticides designated as restricted materials by the DPR. The data is then summarized according to COMTRS grid section, and crop type. Total alerted and non-alerted sprays are calculated for each crop type in each section.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(stars)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(stringr)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tmap)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(knitr)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(kableExtra)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(xtable)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co">#Census tract data</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="do">## Read in 2024 EJScreen data and filter to 2024</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>eji_ca <span class="ot">&lt;-</span> <span class="fu">st_read</span>(<span class="st">'data/EJI_2024_United_States/EJI_2024_United_States.gdb'</span> ) <span class="sc">|&gt;</span> </span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">filter</span>(STATEABBR <span class="sc">==</span> <span class="st">'CA'</span>) <span class="sc">|&gt;</span> </span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">select</span>(<span class="fu">c</span>(COUNTY, E_HISP, E_POV200, E_MINRTY)) <span class="sc">|&gt;</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Set -999 values to NA</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">E_HISP =</span> <span class="fu">na_if</span>(E_HISP, <span class="sc">-</span><span class="dv">999</span>),</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>           <span class="at">E_POV200 =</span> <span class="fu">na_if</span>(E_POV200, <span class="sc">-</span><span class="dv">999</span>))</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="co">#Spray location data</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>COMTRS_grid <span class="ot">&lt;-</span> <span class="fu">st_read</span>(<span class="st">'data/dd0b26ef-9fb1-4319-a5a4-dda3ab3ff58d.gdb'</span>) <span class="sc">|&gt;</span> <span class="fu">rename</span>(<span class="at">COMTRS =</span> CO_MTRS) <span class="sc">|&gt;</span> <span class="fu">select</span>(<span class="fu">c</span>(CO_NAME, COUNTY_CD, COMTRS))</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a><span class="co">#Spray data</span></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>sprays <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">'data/241302422499509_261129215119.txt'</span>, <span class="at">sep =</span> <span class="st">' '</span>)</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a><span class="co"># List materials that are restricted and therefore reported through SprayDays</span></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>restricted_materials <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">'acrolein'</span>, </span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a><span class="st">'aldicarb'</span>,</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a><span class="st">'all dust'</span>,</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a><span class="st">'aluminum phosphide'</span>,</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a><span class="st">'4-amino pyridine'</span>,</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a><span class="st">'azinphos-methyl'</span>,</span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a><span class="st">'brodifacoum'</span>,</span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a><span class="st">'bromadiolone'</span>,</span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a><span class="st">'calcium cyanide'</span>,</span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a><span class="st">'carbaryl'</span>,</span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a><span class="st">'carbofuran'</span>,</span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a><span class="st">'chloropicrin'</span>,</span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a><span class="st">'3-chloro-p-toluidine hydrochloride'</span>,</span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a><span class="st">'chlorpyrifos'</span>,</span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a><span class="st">'dazomet'</span>,</span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a><span class="st">'dicamba'</span>,</span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a><span class="st">'2,4-dichlorophenoxyacetic acid'</span>, <span class="st">'2,4-d'</span>,</span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a><span class="st">'2,4-dichlorophenoxybutyric acid'</span>, <span class="st">'2,4-db'</span>,</span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a><span class="st">'2,4-dichlorophenoxypropionic acid'</span>,  <span class="st">'2,4-dp'</span>,</span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a><span class="st">'1,3-dichloropropene'</span>, <span class="st">'1,3-d'</span>,</span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a><span class="st">'difenacoum'</span>,</span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a><span class="st">'difethialone'</span>,</span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a><span class="st">'disulfoton'</span>,</span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a><span class="st">'endosulfan'</span>,</span>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a><span class="st">'ethoprop'</span>,</span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a><span class="st">'fenamiphos'</span>,</span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a><span class="st">'lindane'</span>,</span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a><span class="st">'magnesium phosphide'</span>,</span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a><span class="st">'metam sodium'</span>,</span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a><span class="st">'methamidophos'</span>,</span>
+<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a><span class="st">'methidathion'</span>,</span>
+<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a><span class="st">'methomyl'</span>,</span>
+<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a><span class="st">'methyl bromide'</span>,</span>
+<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a><span class="st">'2-methyl-4-chlorophenoxyacetic acid'</span>, <span class="st">'mcpa'</span>,</span>
+<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a><span class="st">'methyl iodide'</span>,</span>
+<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a><span class="st">'methyl isothiocyanate'</span>, <span class="st">'mitc'</span>,</span>
+<span id="cb1-61"><a href="#cb1-61" aria-hidden="true" tabindex="-1"></a><span class="st">'mevinphos'</span>,</span>
+<span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1"></a><span class="st">'molinate'</span>,</span>
+<span id="cb1-63"><a href="#cb1-63" aria-hidden="true" tabindex="-1"></a><span class="st">'oxydemeton-methyl'</span>,</span>
+<span id="cb1-64"><a href="#cb1-64" aria-hidden="true" tabindex="-1"></a><span class="st">'paraquat'</span>,</span>
+<span id="cb1-65"><a href="#cb1-65" aria-hidden="true" tabindex="-1"></a><span class="st">'parathion-methyl'</span>,</span>
+<span id="cb1-66"><a href="#cb1-66" aria-hidden="true" tabindex="-1"></a><span class="st">'phorate'</span>,</span>
+<span id="cb1-67"><a href="#cb1-67" aria-hidden="true" tabindex="-1"></a><span class="st">'phosphine gas'</span>,</span>
+<span id="cb1-68"><a href="#cb1-68" aria-hidden="true" tabindex="-1"></a><span class="st">'potassium n-methyldithiocarbamate'</span>, <span class="st">'metam-potassium'</span>,</span>
+<span id="cb1-69"><a href="#cb1-69" aria-hidden="true" tabindex="-1"></a><span class="st">'propanil'</span>, <span class="st">'3,4-dichloropropionanilide'</span>,</span>
+<span id="cb1-70"><a href="#cb1-70" aria-hidden="true" tabindex="-1"></a><span class="st">'sodium cyanide'</span>,</span>
+<span id="cb1-71"><a href="#cb1-71" aria-hidden="true" tabindex="-1"></a><span class="st">'sodium fluoroacetate'</span>, <span class="st">'compound_1080'</span>,</span>
+<span id="cb1-72"><a href="#cb1-72" aria-hidden="true" tabindex="-1"></a><span class="st">'sodium tetrathiocarbonate'</span>,</span>
+<span id="cb1-73"><a href="#cb1-73" aria-hidden="true" tabindex="-1"></a><span class="st">'strychnine'</span>,</span>
+<span id="cb1-74"><a href="#cb1-74" aria-hidden="true" tabindex="-1"></a><span class="st">'sulfotepp'</span>,</span>
+<span id="cb1-75"><a href="#cb1-75" aria-hidden="true" tabindex="-1"></a><span class="st">'sulfuryl fluoride'</span>,</span>
+<span id="cb1-76"><a href="#cb1-76" aria-hidden="true" tabindex="-1"></a><span class="st">'thiobencarb'</span>,</span>
+<span id="cb1-77"><a href="#cb1-77" aria-hidden="true" tabindex="-1"></a><span class="st">'tribufos'</span>,</span>
+<span id="cb1-78"><a href="#cb1-78" aria-hidden="true" tabindex="-1"></a><span class="st">'tributyltin'</span>, <span class="st">'organotin'</span>,</span>
+<span id="cb1-79"><a href="#cb1-79" aria-hidden="true" tabindex="-1"></a><span class="st">'zinc phosphide'</span>) <span class="sc">|&gt;</span> <span class="fu">str_to_upper</span>()</span>
+<span id="cb1-80"><a href="#cb1-80" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-81"><a href="#cb1-81" aria-hidden="true" tabindex="-1"></a><span class="co"># Create a list of the unique values in sprays[CHEMICAL_NAME]</span></span>
+<span id="cb1-82"><a href="#cb1-82" aria-hidden="true" tabindex="-1"></a>chem_name <span class="ot">&lt;-</span> <span class="fu">unique</span>(sprays<span class="sc">$</span>CHEMICAL_NAME)</span>
+<span id="cb1-83"><a href="#cb1-83" aria-hidden="true" tabindex="-1"></a>chem_unique <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(chem_name)</span>
+<span id="cb1-84"><a href="#cb1-84" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-85"><a href="#cb1-85" aria-hidden="true" tabindex="-1"></a><span class="co"># Identify which values match restricted materials</span></span>
+<span id="cb1-86"><a href="#cb1-86" aria-hidden="true" tabindex="-1"></a>alerted <span class="ot">=</span> <span class="fu">c</span>() </span>
+<span id="cb1-87"><a href="#cb1-87" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> chem_unique<span class="sc">$</span>chem_name){</span>
+<span id="cb1-88"><a href="#cb1-88" aria-hidden="true" tabindex="-1"></a>    hazmat <span class="ot">=</span> <span class="fu">any</span>(<span class="fu">str_detect</span>(restricted_materials, i))</span>
+<span id="cb1-89"><a href="#cb1-89" aria-hidden="true" tabindex="-1"></a>    alerted <span class="ot">=</span> <span class="fu">append</span>(alerted, hazmat)</span>
+<span id="cb1-90"><a href="#cb1-90" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-91"><a href="#cb1-91" aria-hidden="true" tabindex="-1"></a>chem_unique <span class="ot">&lt;-</span> chem_unique <span class="sc">|&gt;</span> <span class="fu">mutate</span>(</span>
+<span id="cb1-92"><a href="#cb1-92" aria-hidden="true" tabindex="-1"></a>    <span class="at">CHEMICAL_NAME =</span> chem_name,</span>
+<span id="cb1-93"><a href="#cb1-93" aria-hidden="true" tabindex="-1"></a>    <span class="at">ALERTED =</span> alerted</span>
+<span id="cb1-94"><a href="#cb1-94" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-95"><a href="#cb1-95" aria-hidden="true" tabindex="-1"></a><span class="co"># Join to spray data and add an ID to each row</span></span>
+<span id="cb1-96"><a href="#cb1-96" aria-hidden="true" tabindex="-1"></a>sprays <span class="ot">=</span> sprays <span class="sc">|&gt;</span> <span class="fu">left_join</span>(<span class="at">y =</span> chem_unique, <span class="at">by =</span> <span class="st">'CHEMICAL_NAME'</span>) <span class="sc">|&gt;</span> </span>
+<span id="cb1-97"><a href="#cb1-97" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">ID =</span> <span class="fu">seq</span>(<span class="dv">1</span>, <span class="fu">nrow</span>(sprays)))</span>
+<span id="cb1-98"><a href="#cb1-98" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-99"><a href="#cb1-99" aria-hidden="true" tabindex="-1"></a><span class="co"># Reduce number of crop type categories</span></span>
+<span id="cb1-100"><a href="#cb1-100" aria-hidden="true" tabindex="-1"></a>sprays <span class="ot">&lt;-</span> sprays <span class="sc">|&gt;</span> <span class="fu">mutate</span>(</span>
+<span id="cb1-101"><a href="#cb1-101" aria-hidden="true" tabindex="-1"></a>    <span class="at">CropType =</span> <span class="fu">fct_collapse</span>(SITE_NAME, </span>
+<span id="cb1-102"><a href="#cb1-102" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Orchard Trees"</span> <span class="ot">=</span> <span class="fu">c</span>(</span>
+<span id="cb1-103"><a href="#cb1-103" aria-hidden="true" tabindex="-1"></a>                <span class="co">#Stone Fruit and Pomes</span></span>
+<span id="cb1-104"><a href="#cb1-104" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"APPLE"</span>,</span>
+<span id="cb1-105"><a href="#cb1-105" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"APRICOT"</span>,</span>
+<span id="cb1-106"><a href="#cb1-106" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"AVOCADO (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-107"><a href="#cb1-107" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CHERRY"</span>,</span>
+<span id="cb1-108"><a href="#cb1-108" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"NECTARINE"</span>,</span>
+<span id="cb1-109"><a href="#cb1-109" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"OLIVE (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-110"><a href="#cb1-110" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"PEACH"</span>,</span>
+<span id="cb1-111"><a href="#cb1-111" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"PEAR"</span>,</span>
+<span id="cb1-112"><a href="#cb1-112" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"PEAR, ASIAN (ORIENTAL PEAR, YA, YA LI, NASHI)"</span>,</span>
+<span id="cb1-113"><a href="#cb1-113" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"PLUM (INCLUDES WILD PLUMS FOR HUMAN CONSUMPTION)"</span>,</span>
+<span id="cb1-114"><a href="#cb1-114" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"PLUOT"</span>,</span>
+<span id="cb1-115"><a href="#cb1-115" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"POME FRUITS (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-116"><a href="#cb1-116" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"POMEGRANATE (MISCELLANEOUS FRUIT)"</span>,</span>
+<span id="cb1-117"><a href="#cb1-117" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"PRUNE"</span>,</span>
+<span id="cb1-118"><a href="#cb1-118" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"QUINCE"</span>,</span>
+<span id="cb1-119"><a href="#cb1-119" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"STONE FRUITS (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-120"><a href="#cb1-120" aria-hidden="true" tabindex="-1"></a>                <span class="co">#"Citrus" =c(</span></span>
+<span id="cb1-121"><a href="#cb1-121" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CITRUS FRUITS (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-122"><a href="#cb1-122" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CITRUS HYBRIDS OTHER THAN TANGELO"</span>,</span>
+<span id="cb1-123"><a href="#cb1-123" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"GRAPEFRUIT"</span>,</span>
+<span id="cb1-124"><a href="#cb1-124" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"KUMQUAT (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-125"><a href="#cb1-125" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"LEMON"</span>,</span>
+<span id="cb1-126"><a href="#cb1-126" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"LIME (MEXICAN LIME, ETC.)"</span>,</span>
+<span id="cb1-127"><a href="#cb1-127" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"ORANGE (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-128"><a href="#cb1-128" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"POMELO (SHADDOCK) (CITRUS GRANDIS)"</span>,</span>
+<span id="cb1-129"><a href="#cb1-129" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"TANGELO"</span>,</span>
+<span id="cb1-130"><a href="#cb1-130" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"TANGERINE (MANDARIN, SATSUMA, MURCOTT, ETC.)"</span>),</span>
+<span id="cb1-131"><a href="#cb1-131" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Tree Nuts"</span> <span class="ot">=</span> <span class="fu">c</span>(<span class="st">"ALMOND"</span>,</span>
+<span id="cb1-132"><a href="#cb1-132" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CHESTNUT"</span>,</span>
+<span id="cb1-133"><a href="#cb1-133" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CHICORY (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-134"><a href="#cb1-134" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"NUT CROPS, NUT TREES (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-135"><a href="#cb1-135" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"PECAN"</span>,</span>
+<span id="cb1-136"><a href="#cb1-136" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"PISTACHIO (PISTACHE NUT)"</span>,</span>
+<span id="cb1-137"><a href="#cb1-137" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"WALNUT (ENGLISH WALNUT, PERSIAN WALNUT)"</span>),</span>
+<span id="cb1-138"><a href="#cb1-138" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Non-Leafy Vegetables"</span> <span class="ot">=</span> <span class="fu">c</span>(</span>
+<span id="cb1-139"><a href="#cb1-139" aria-hidden="true" tabindex="-1"></a>                <span class="co"># Cucurbits</span></span>
+<span id="cb1-140"><a href="#cb1-140" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"BITTER MELON (BALSAM PEAR, BITTER GOURD)"</span>,</span>
+<span id="cb1-141"><a href="#cb1-141" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CANTALOUPE"</span>,</span>
+<span id="cb1-142"><a href="#cb1-142" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CHAYOTE (CHRISTOPHENES)"</span>,</span>
+<span id="cb1-143"><a href="#cb1-143" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CUCUMBER (PICKLING, CHINESE, ETC.)"</span>,</span>
+<span id="cb1-144"><a href="#cb1-144" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"GOURDS (EDIBLE)"</span>,</span>
+<span id="cb1-145"><a href="#cb1-145" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"GOURDS (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-146"><a href="#cb1-146" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"MELONS"</span>,</span>
+<span id="cb1-147"><a href="#cb1-147" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"PUMPKIN"</span>,</span>
+<span id="cb1-148"><a href="#cb1-148" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"SQUASH (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-149"><a href="#cb1-149" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"SQUASH (SUMMER)"</span>,</span>
+<span id="cb1-150"><a href="#cb1-150" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"SQUASH (WINTER) (HUBBARD SQUASH, CALABAZA, ETC.)"</span>,</span>
+<span id="cb1-151"><a href="#cb1-151" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"SQUASH (ZUCCHINI)"</span>,</span>
+<span id="cb1-152"><a href="#cb1-152" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"WATERMELONS"</span>,</span>
+<span id="cb1-153"><a href="#cb1-153" aria-hidden="true" tabindex="-1"></a>                <span class="co">#"Tubers" = c(</span></span>
+<span id="cb1-154"><a href="#cb1-154" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CARROTS, GENERAL"</span>,</span>
+<span id="cb1-155"><a href="#cb1-155" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"BEETS, GENERAL"</span>,</span>
+<span id="cb1-156"><a href="#cb1-156" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"BEETS, TABLE, RED, OR GARDEN (LEAFY VEGETABLE)"</span>,</span>
+<span id="cb1-157"><a href="#cb1-157" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CHINESE RADISH/DAIKON (LOBOK, JAPANESE RADISH)"</span>,</span>
+<span id="cb1-158"><a href="#cb1-158" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"GINGER (GINGER ROOT, COMMON GINGER)"</span>,</span>
+<span id="cb1-159"><a href="#cb1-159" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"HORSERADISH (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-160"><a href="#cb1-160" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"PARSNIP"</span>,</span>
+<span id="cb1-161"><a href="#cb1-161" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"POTATO (WHITE, IRISH, RED, RUSSET)"</span>,</span>
+<span id="cb1-162"><a href="#cb1-162" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"RADISH"</span>,</span>
+<span id="cb1-163"><a href="#cb1-163" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"ROOT CROPS (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-164"><a href="#cb1-164" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"RUTABAGA (SWEDE, SWEDISH TURNIP)"</span>,</span>
+<span id="cb1-165"><a href="#cb1-165" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"SUGARBEET, GENERAL"</span>,</span>
+<span id="cb1-166"><a href="#cb1-166" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"SWEET POTATO"</span>,</span>
+<span id="cb1-167"><a href="#cb1-167" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"TURNIP (TURNIP GREENS)"</span>,</span>
+<span id="cb1-168"><a href="#cb1-168" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"TURNIP, GENERAL"</span>,</span>
+<span id="cb1-169"><a href="#cb1-169" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"YAMS, TRUE (LISBON &amp; WHITE YAM)"</span>,</span>
+<span id="cb1-170"><a href="#cb1-170" aria-hidden="true" tabindex="-1"></a>                <span class="co"># "Bulb veg" = c(</span></span>
+<span id="cb1-171"><a href="#cb1-171" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"GARLIC"</span>,</span>
+<span id="cb1-172"><a href="#cb1-172" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"LEEK"</span>,</span>
+<span id="cb1-173"><a href="#cb1-173" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"ONION (DRY, SPANISH, WHITE, YELLOW, RED, ETC.)"</span>,</span>
+<span id="cb1-174"><a href="#cb1-174" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"ONIONS (GREEN)"</span>,</span>
+<span id="cb1-175"><a href="#cb1-175" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"SHALLOT, ONIONS (SHALLOT)"</span>,</span>
+<span id="cb1-176"><a href="#cb1-176" aria-hidden="true" tabindex="-1"></a>                <span class="co">#"Fruiting veg" = c(</span></span>
+<span id="cb1-177"><a href="#cb1-177" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"EGGPLANT (ORIENTAL EGGPLANT)"</span>,</span>
+<span id="cb1-178"><a href="#cb1-178" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"FRUITING VEGETABLES (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-179"><a href="#cb1-179" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"PEPPERS (FRUITING VEGETABLE), (BELL,CHILI, ETC.)"</span>,</span>
+<span id="cb1-180"><a href="#cb1-180" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"PIMENTO (PIMIENTO TYPE PEPPER)"</span>,</span>
+<span id="cb1-181"><a href="#cb1-181" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"TOMATILLO"</span>,</span>
+<span id="cb1-182"><a href="#cb1-182" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"TOMATO"</span>,</span>
+<span id="cb1-183"><a href="#cb1-183" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"TOMATOES, FOR PROCESSING/CANNING"</span>,</span>
+<span id="cb1-184"><a href="#cb1-184" aria-hidden="true" tabindex="-1"></a>                <span class="co">#"Herbs and Spices/Ornamental" = c(</span></span>
+<span id="cb1-185"><a href="#cb1-185" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"BASIL (BUSH, GARDEN, SWEET)"</span>,</span>
+<span id="cb1-186"><a href="#cb1-186" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CHIVE (SIBERICUM)"</span>,</span>
+<span id="cb1-187"><a href="#cb1-187" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CILANTRO (CHINESE PARSLEY, CORIANDER LEAVES)"</span>,</span>
+<span id="cb1-188"><a href="#cb1-188" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"DILL"</span>,</span>
+<span id="cb1-189"><a href="#cb1-189" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"EDIBLE FLOWERS"</span>,</span>
+<span id="cb1-190"><a href="#cb1-190" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"FENNEL (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-191"><a href="#cb1-191" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"FLAVORING AND SPICE CROPS (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-192"><a href="#cb1-192" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"LEMONGRASS"</span>,</span>
+<span id="cb1-193"><a href="#cb1-193" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"MARJORAM, SWEET (OREGANO)"</span>,</span>
+<span id="cb1-194"><a href="#cb1-194" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"MINT (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-195"><a href="#cb1-195" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"PARSLEY (LEAFY VEGETABLE)"</span>,</span>
+<span id="cb1-196"><a href="#cb1-196" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"PEPPERS (CHILI TYPE) (FLAVORING AND SPICE CROP)"</span>,</span>
+<span id="cb1-197"><a href="#cb1-197" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"ROSEMARY"</span>,</span>
+<span id="cb1-198"><a href="#cb1-198" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"SAGE (ALL OR UNSPEC) (FLAVORING AND SPICE CROP)"</span>,</span>
+<span id="cb1-199"><a href="#cb1-199" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"TARRAGON (ESTRAGON)"</span>,</span>
+<span id="cb1-200"><a href="#cb1-200" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"THYME (COMMON THYME)"</span>),</span>
+<span id="cb1-201"><a href="#cb1-201" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Berries and Small Fruits"</span> <span class="ot">=</span> <span class="fu">c</span>(<span class="st">"BLACKBERRY"</span>,</span>
+<span id="cb1-202"><a href="#cb1-202" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"BLUEBERRY"</span>,</span>
+<span id="cb1-203"><a href="#cb1-203" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"BOYSENBERRY (BOYSENS)"</span>,</span>
+<span id="cb1-204"><a href="#cb1-204" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"BUSHBERRIES (BUSHFRUITS)"</span>,</span>
+<span id="cb1-205"><a href="#cb1-205" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"GOOSEBERRY"</span>,</span>
+<span id="cb1-206"><a href="#cb1-206" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"GRAPES"</span>,</span>
+<span id="cb1-207"><a href="#cb1-207" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"GRAPES, WINE"</span>,</span>
+<span id="cb1-208"><a href="#cb1-208" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"LOGANBERRY (LOGANS)"</span>,</span>
+<span id="cb1-209"><a href="#cb1-209" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"MULBERRY"</span>,</span>
+<span id="cb1-210"><a href="#cb1-210" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"OLALLIE BERRY"</span>,</span>
+<span id="cb1-211"><a href="#cb1-211" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"RASPBERRY (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-212"><a href="#cb1-212" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"SMALL FRUITS (ALL OR UNSPECIFIED)"</span>,</span>
+<span id="cb1-213"><a href="#cb1-213" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"STRAWBERRY (ALL OR UNSPEC)"</span>),</span>
+<span id="cb1-214"><a href="#cb1-214" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Leafy Vegetables"</span> <span class="ot">=</span> <span class="fu">c</span>(<span class="st">"ARTICHOKE (GLOBE) (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-215"><a href="#cb1-215" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"ASPARAGUS (SPEARS, FERNS, ETC.)"</span>,</span>
+<span id="cb1-216"><a href="#cb1-216" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CELERIAC (CELERY ROOT)"</span>,</span>
+<span id="cb1-217"><a href="#cb1-217" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"ARRUGULA (ROQUETTE, ROCKET SALAD, ARUGULA)"</span>,</span>
+<span id="cb1-218"><a href="#cb1-218" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"BOK CHOY (CHOY SUM, PAK CHOI)"</span>,</span>
+<span id="cb1-219"><a href="#cb1-219" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"BROCCOLI"</span>,</span>
+<span id="cb1-220"><a href="#cb1-220" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"BROCCOLI RAAB (RAPA, ITALIAN TURNIP, RAPINI)"</span>,</span>
+<span id="cb1-221"><a href="#cb1-221" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"BRUSSELS SPROUTS"</span>,</span>
+<span id="cb1-222"><a href="#cb1-222" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CABBAGE"</span>,</span>
+<span id="cb1-223"><a href="#cb1-223" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CABBAGE, SAVOY"</span>,</span>
+<span id="cb1-224"><a href="#cb1-224" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CAULIFLOWER"</span>,</span>
+<span id="cb1-225"><a href="#cb1-225" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CELERY, GENERAL"</span>,</span>
+<span id="cb1-226"><a href="#cb1-226" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CHERVIL (SALAD CHERVIL)"</span>,</span>
+<span id="cb1-227"><a href="#cb1-227" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CHINESE AMARANTH (CHINESE SPINACH, TAMPALA, YIN CHOY)"</span>,</span>
+<span id="cb1-228"><a href="#cb1-228" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CHINESE BROCCOLI (WHITE FLOWERING) (GAI LON)"</span>,</span>
+<span id="cb1-229"><a href="#cb1-229" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CHINESE CABBAGE (NAPA, WONG BOK, CELERY CABBAGE)"</span>,</span>
+<span id="cb1-230"><a href="#cb1-230" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CHINESE GREENS, CHINESE LEAFY VEGETABLES"</span>,</span>
+<span id="cb1-231"><a href="#cb1-231" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CHRYSANTHEMUM, EDIBLE LEAVED"</span>,</span>
+<span id="cb1-232"><a href="#cb1-232" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"COLE CROPS (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-233"><a href="#cb1-233" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"COLLARDS"</span>,</span>
+<span id="cb1-234"><a href="#cb1-234" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CRESS, UPLAND (WINTER CRESS, SPRING CRESS)"</span>,</span>
+<span id="cb1-235"><a href="#cb1-235" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"ENDIVE (ESCAROLE)"</span>,</span>
+<span id="cb1-236"><a href="#cb1-236" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"GAI CHOY (LOOSE LEAF)"</span>,</span>
+<span id="cb1-237"><a href="#cb1-237" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"GAI LON"</span>,</span>
+<span id="cb1-238"><a href="#cb1-238" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"DANDELION (CHINESE DANDELION, GOW GAY)"</span>,</span>
+<span id="cb1-239"><a href="#cb1-239" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"INDIAN AMARANTH (HINN CHOY, KALUNAY)"</span>,</span>
+<span id="cb1-240"><a href="#cb1-240" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"KALE"</span>,</span>
+<span id="cb1-241"><a href="#cb1-241" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"KOHLRABI"</span>,</span>
+<span id="cb1-242"><a href="#cb1-242" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"LEAFY VEGETABLES (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-243"><a href="#cb1-243" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"LETTUCE, HEAD (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-244"><a href="#cb1-244" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"LETTUCE, LEAF (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-245"><a href="#cb1-245" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"MUSTARD GREENS, (LEAFY VEGETABLE)"</span>,</span>
+<span id="cb1-246"><a href="#cb1-246" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"MUSTARD, CURLED (MIZUNA)"</span>,</span>
+<span id="cb1-247"><a href="#cb1-247" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"MUSTARD, GENERAL"</span>,</span>
+<span id="cb1-248"><a href="#cb1-248" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"RADICCHIO"</span>,</span>
+<span id="cb1-249"><a href="#cb1-249" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"SPINACH"</span>,</span>
+<span id="cb1-250"><a href="#cb1-250" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"SPINACH, CEYLON"</span>,</span>
+<span id="cb1-251"><a href="#cb1-251" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"SWISS CHARD (SPINACH BEET)"</span>,</span>
+<span id="cb1-252"><a href="#cb1-252" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"WATERCRESS"</span>,</span>
+<span id="cb1-253"><a href="#cb1-253" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CHRYSANTHEMUM, GARLAND (CROWN DAISY)"</span>),</span>
+<span id="cb1-254"><a href="#cb1-254" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Forage/Fodder"</span> <span class="ot">=</span> <span class="fu">c</span>(<span class="st">"ALFALFA (FORAGE - FODDER) (ALFALFA HAY)"</span>,</span>
+<span id="cb1-255"><a href="#cb1-255" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"ALFALFA-GRASS MIXTURE"</span>, </span>
+<span id="cb1-256"><a href="#cb1-256" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"BARLEY (FORAGE - FODDER)"</span>,</span>
+<span id="cb1-257"><a href="#cb1-257" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"BERMUDAGRASS (FORAGE - FODDER)"</span>,</span>
+<span id="cb1-258"><a href="#cb1-258" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CLOVER (ALL OR UNSPEC) (FORAGE - FODDER)"</span>,</span>
+<span id="cb1-259"><a href="#cb1-259" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CORN (FORAGE - FODDER)"</span>,</span>
+<span id="cb1-260"><a href="#cb1-260" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"FORAGE - FODDER GRASSES (ALL OR UNSPEC) (HAY)"</span>,</span>
+<span id="cb1-261"><a href="#cb1-261" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"GRASSES GROWN FOR SEED (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-262"><a href="#cb1-262" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"LEGUMES &amp; OTHER NONGRASS CROPS FOR FORAGE-FODDER"</span>,</span>
+<span id="cb1-263"><a href="#cb1-263" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"LOVEGRASS, TEFF (FORAGE - FODDER)"</span>,</span>
+<span id="cb1-264"><a href="#cb1-264" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"OATS (FORAGE - FODDER)"</span>,</span>
+<span id="cb1-265"><a href="#cb1-265" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"ORCHARDGRASS (FORAGE - FODDER)"</span>,</span>
+<span id="cb1-266"><a href="#cb1-266" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"PASTURES (GRASSES) (FORAGE - FODDER)"</span>,</span>
+<span id="cb1-267"><a href="#cb1-267" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"RYEGRASS, PERENNIAL (FORAGE - FODDER)"</span>,</span>
+<span id="cb1-268"><a href="#cb1-268" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"SORGHUM (FORAGE - FODDER) (SORGO, ETC.)"</span>,</span>
+<span id="cb1-269"><a href="#cb1-269" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"SUDANGRASS (FORAGE - FODDER) (SORGHUM SUDANESE)"</span>,</span>
+<span id="cb1-270"><a href="#cb1-270" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"SUGARBEET (FORAGE-FODDER) (SUGARBEET TOPS)"</span>,</span>
+<span id="cb1-271"><a href="#cb1-271" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"TIMOTHY (FORAGE - FODDER)"</span>,</span>
+<span id="cb1-272"><a href="#cb1-272" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"WHEAT (FORAGE - FODDER)"</span>),</span>
+<span id="cb1-273"><a href="#cb1-273" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Other"</span> <span class="ot">=</span> <span class="fu">c</span>(<span class="st">"AQUATIC AREAS, WATER AREAS (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-274"><a href="#cb1-274" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"BEEHIVES (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-275"><a href="#cb1-275" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"BUILDINGS AND STRUCTURES (NON-AG OUTDOOR)"</span>,</span>
+<span id="cb1-276"><a href="#cb1-276" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"COMMERCIAL, INSTITUTIONAL OR INDUSTRIAL AREAS"</span>,</span>
+<span id="cb1-277"><a href="#cb1-277" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"COMMODITY FUMIGATION"</span>,</span>
+<span id="cb1-278"><a href="#cb1-278" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"DAIRY FARM MILK HANDLING FACIL. &amp; EQUIP. (UNSPEC)"</span>,</span>
+<span id="cb1-279"><a href="#cb1-279" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"FALLOW OR IDLE LAND (HEADLANDS OF FIELDS, ETC.)"</span>,</span>
+<span id="cb1-280"><a href="#cb1-280" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"FARM OR AG STRUCTURES AND EQUIP. (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-281"><a href="#cb1-281" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"FOOD PROCESSING/HANDLING PLANT/AREA (ALL/UNSPEC)"</span>,</span>
+<span id="cb1-282"><a href="#cb1-282" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"FUMIGATION, OTHER"</span>,</span>
+<span id="cb1-283"><a href="#cb1-283" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"HOUSEHOLD OR DOMESTIC DWELLINGS (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-284"><a href="#cb1-284" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"IRRIGATION SYSTEMS (DITCHES, CANAL BANKS, ETC.)"</span>,</span>
+<span id="cb1-285"><a href="#cb1-285" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"LANDSCAPE MAINTENANCE"</span>,</span>
+<span id="cb1-286"><a href="#cb1-286" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"RECREATIONAL AREAS, TENNIS COURTS, PARKS, ETC."</span>,</span>
+<span id="cb1-287"><a href="#cb1-287" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"REGULATORY PEST CONTROL"</span>,</span>
+<span id="cb1-288"><a href="#cb1-288" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"RESEARCH COMMODITY"</span>,</span>
+<span id="cb1-289"><a href="#cb1-289" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"RIGHTS OF WAY"</span>,</span>
+<span id="cb1-290"><a href="#cb1-290" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"SOIL APPLICATION, PREPLANT-OUTDOOR (SEEDBEDS,ETC.)"</span>,</span>
+<span id="cb1-291"><a href="#cb1-291" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"STORAGE AREAS &amp; PROCESSING EQUIPMENT (ALL/UNSPEC)"</span>,</span>
+<span id="cb1-292"><a href="#cb1-292" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"STRUCTURAL PEST CONTROL"</span>,</span>
+<span id="cb1-293"><a href="#cb1-293" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"UNCULTIVATED AGRICULTURAL AREAS (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-294"><a href="#cb1-294" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"UNCULTIVATED NON-AG AREAS (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-295"><a href="#cb1-295" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"VERTEBRATE PEST CONTROL"</span>,</span>
+<span id="cb1-296"><a href="#cb1-296" aria-hidden="true" tabindex="-1"></a>                    <span class="co"># "Textile" = c(</span></span>
+<span id="cb1-297"><a href="#cb1-297" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"COTTON, GENERAL"</span>,</span>
+<span id="cb1-298"><a href="#cb1-298" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"INDUSTRIAL HEMP"</span>,</span>
+<span id="cb1-299"><a href="#cb1-299" aria-hidden="true" tabindex="-1"></a>                    <span class="co"># "Pasture" = c(</span></span>
+<span id="cb1-300"><a href="#cb1-300" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"ANIMAL HUSBANDRY PREMISES"</span>,</span>
+<span id="cb1-301"><a href="#cb1-301" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"PASTURES (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-302"><a href="#cb1-302" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"RANGELAND (ALL OR UNSPEC)"</span>),</span>
+<span id="cb1-303"><a href="#cb1-303" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Unknown"</span> <span class="ot">=</span> <span class="fu">c</span>(<span class="st">"HOPS"</span>,</span>
+<span id="cb1-304"><a href="#cb1-304" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"GUAYULE (RUBBER CROP)"</span>,</span>
+<span id="cb1-305"><a href="#cb1-305" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"FRUITS (DRIED OR DEHYDRATED)"</span>,</span>
+<span id="cb1-306"><a href="#cb1-306" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CANNABIS (ALL OR UNSPECIFIED)"</span>,</span>
+<span id="cb1-307"><a href="#cb1-307" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"BEVERAGE CROPS (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-308"><a href="#cb1-308" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"AGAVE"</span>,</span>
+<span id="cb1-309"><a href="#cb1-309" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"OKRA (GUMBO)"</span>,</span>
+<span id="cb1-310"><a href="#cb1-310" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"ORCHARDS (FRUIT/NUT ETC)"</span>,</span>
+<span id="cb1-311"><a href="#cb1-311" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"VEGETABLES (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-312"><a href="#cb1-312" aria-hidden="true" tabindex="-1"></a>                <span class="co">#"Mushrooms" = c(</span></span>
+<span id="cb1-313"><a href="#cb1-313" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"MUSHROOM HOUSE SOILS, MUSHROOM CASING SOILS"</span>,</span>
+<span id="cb1-314"><a href="#cb1-314" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"MUSHROOM HOUSES (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-315"><a href="#cb1-315" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"MUSHROOMS"</span>,</span>
+<span id="cb1-316"><a href="#cb1-316" aria-hidden="true" tabindex="-1"></a>                <span class="co"># "Seeds/Oils" = c(</span></span>
+<span id="cb1-317"><a href="#cb1-317" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"ALOE VERA (OIL CROP)"</span>,</span>
+<span id="cb1-318"><a href="#cb1-318" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"RAPE (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-319"><a href="#cb1-319" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"SAFFLOWER, GENERAL"</span>,</span>
+<span id="cb1-320"><a href="#cb1-320" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"SUNFLOWER, GENERAL"</span>,</span>
+<span id="cb1-321"><a href="#cb1-321" aria-hidden="true" tabindex="-1"></a>                <span class="co">#"Tropical/Suptropical Fruits" = c(</span></span>
+<span id="cb1-322"><a href="#cb1-322" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CHERIMOYA"</span>,</span>
+<span id="cb1-323"><a href="#cb1-323" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"DATE"</span>,</span>
+<span id="cb1-324"><a href="#cb1-324" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"FIG"</span>,</span>
+<span id="cb1-325"><a href="#cb1-325" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"GUAVA (SUBTROPICAL AND TROPICAL FRUIT)"</span>,</span>
+<span id="cb1-326"><a href="#cb1-326" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"JUJUBE"</span>,</span>
+<span id="cb1-327"><a href="#cb1-327" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"KIWI FRUIT FUZZY"</span>,</span>
+<span id="cb1-328"><a href="#cb1-328" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"KIWI FRUIT HARDY"</span>,</span>
+<span id="cb1-329"><a href="#cb1-329" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"MANGO"</span>,</span>
+<span id="cb1-330"><a href="#cb1-330" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"PERSIMMON"</span>,</span>
+<span id="cb1-331"><a href="#cb1-331" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"SUBTROPICAL AND TROPICAL FRUIT (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-332"><a href="#cb1-332" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"SUGARCANE (SUGAR CROP) (RATOON, SUGARCANE STUBBLE)"</span>),</span>
+<span id="cb1-333"><a href="#cb1-333" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Legumes"</span> <span class="ot">=</span> <span class="fu">c</span>(<span class="st">"BEAN, BROAD (FAVA, HORSE BEAN) (ALL/UNSPEC)"</span>,</span>
+<span id="cb1-334"><a href="#cb1-334" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"BEANS (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-335"><a href="#cb1-335" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"BEANS, DRIED-TYPE"</span>,</span>
+<span id="cb1-336"><a href="#cb1-336" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"BEANS, LIMA (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-337"><a href="#cb1-337" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"BEANS, SUCCULENT (OTHER THAN LIMA)"</span>,</span>
+<span id="cb1-338"><a href="#cb1-338" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"GARBANZOS (INCLUDING CHICK PEAS)"</span>,</span>
+<span id="cb1-339"><a href="#cb1-339" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"PEAS, GENERAL"</span>,</span>
+<span id="cb1-340"><a href="#cb1-340" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"SOYBEANS (ALL OR UNSPEC)"</span>),</span>
+<span id="cb1-341"><a href="#cb1-341" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Ornamental/Nursery"</span> <span class="ot">=</span> <span class="fu">c</span>(<span class="st">"CHRISTMAS TREE PLANTATIONS"</span>,</span>
+<span id="cb1-342"><a href="#cb1-342" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"FOREST TREES - NURSERY STOCK"</span>,</span>
+<span id="cb1-343"><a href="#cb1-343" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"FOREST TREES, FOREST LANDS (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-344"><a href="#cb1-344" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"N-GRNHS GRWN CUT FLWRS OR GREENS"</span>,</span>
+<span id="cb1-345"><a href="#cb1-345" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"N-GRNHS GRWN PLANTS IN CONTAINERS"</span>,</span>
+<span id="cb1-346"><a href="#cb1-346" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"N-GRNHS GRWN TRNSPLNT/PRPGTV MTRL"</span>,</span>
+<span id="cb1-347"><a href="#cb1-347" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"N-OUTDR CONTAINER/FLD GRWN PLANTS"</span>,</span>
+<span id="cb1-348"><a href="#cb1-348" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"N-OUTDR GRWN CUT FLWRS OR GREENS"</span>,</span>
+<span id="cb1-349"><a href="#cb1-349" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"N-OUTDR GRWN TRNSPLNT/PRPGTV MTRL"</span>,</span>
+<span id="cb1-350"><a href="#cb1-350" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"ORNAMENTAL SOD FARM (TURF)"</span>,</span>
+<span id="cb1-351"><a href="#cb1-351" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"ORNAMENTAL TURF (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-352"><a href="#cb1-352" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"POTTING SOIL, (NURSERY AND HOUSEHOLD)"</span>,</span>
+<span id="cb1-353"><a href="#cb1-353" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"TURF, GOLF COURSE (FAIRWAYS, GREENS, ROUGH)"</span>),</span>
+<span id="cb1-354"><a href="#cb1-354" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Grain"</span> <span class="ot">=</span> <span class="fu">c</span>(<span class="st">"BARLEY, GENERAL"</span>, </span>
+<span id="cb1-355"><a href="#cb1-355" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CORN, FIELD AND/OR FORAGE (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-356"><a href="#cb1-356" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CORN, HUMAN CONSUMPTION"</span>,</span>
+<span id="cb1-357"><a href="#cb1-357" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"CORN, FIELD, DENT (GRAIN CROP)"</span>,</span>
+<span id="cb1-358"><a href="#cb1-358" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"GRAIN CROPS (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-359"><a href="#cb1-359" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"MILLET (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-360"><a href="#cb1-360" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"OATS, GENERAL"</span>,</span>
+<span id="cb1-361"><a href="#cb1-361" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"RICE (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-362"><a href="#cb1-362" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"RICE, WILD (GRAIN CROP)"</span>,</span>
+<span id="cb1-363"><a href="#cb1-363" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"RYE (ALL OR UNSPEC)"</span>,</span>
+<span id="cb1-364"><a href="#cb1-364" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"SORGHUM/MILO  GENERAL"</span>,</span>
+<span id="cb1-365"><a href="#cb1-365" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"TRITICALE (GRAIN CROP)"</span>,</span>
+<span id="cb1-366"><a href="#cb1-366" aria-hidden="true" tabindex="-1"></a>                    <span class="st">"WHEAT, GENERAL"</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<p>These sections are then spatially joined with area-weighted 2024 demographic data from the Environmental Justice Index, including the percentage of the population that is below 200% of the federal poverty line and the percentage of Latine residents.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Identify the total number of sprays and altered sprays in each section/crop combination</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>sprays_grouped <span class="ot">&lt;-</span> sprays <span class="sc">|&gt;</span> <span class="fu">summarize</span>(</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">total_sprays =</span> <span class="fu">n</span>(),</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">total_alerted =</span> <span class="fu">sum</span>(ALERTED),</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">.by =</span> <span class="fu">c</span>(COMTRS, CropType)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span> <span class="fu">mutate</span>(</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">prop_alerted =</span> (total_alerted<span class="sc">/</span>total_sprays),</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">non_alerted =</span> (total_sprays <span class="sc">-</span> total_alerted))</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co">#Merge spray data and location data</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>sprays_spatial <span class="ot">&lt;-</span> <span class="fu">left_join</span>(sprays_grouped, COMTRS_grid, <span class="at">by =</span> <span class="st">'COMTRS'</span>, <span class="at">relationship =</span> <span class="st">'many-to-many'</span>) <span class="sc">|&gt;</span> <span class="fu">st_as_sf</span>(<span class="at">sf_column_name=</span> <span class="st">'SHAPE'</span>, <span class="at">crs =</span> <span class="st">'EPSG:3310'</span>) <span class="sc">|&gt;</span> <span class="fu">arrange</span>(<span class="fu">desc</span>(COMTRS),<span class="at">.by_group =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Match CRS</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span>(<span class="fu">st_crs</span>(sprays_spatial) <span class="sc">==</span> <span class="fu">st_crs</span>(eji_ca)){</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>}<span class="cf">else</span>{eji_ca <span class="ot">&lt;-</span> <span class="fu">st_transform</span>(eji_ca, <span class="at">crs =</span> <span class="fu">st_crs</span>(sprays_spatial))}</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="co"># Calculate area-weighted proportion Latine population and proportion &lt; 200% below the poverty line</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>sprays_eji <span class="ot">&lt;-</span> sprays_spatial <span class="sc">|&gt;</span> <span class="fu">mutate</span>(</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>    E_HISP <span class="ot">&lt;-</span> <span class="fu">st_interpolate_aw</span>(eji_ca[<span class="st">"E_HISP"</span>], <span class="at">to =</span> sprays_spatial, <span class="at">extensive =</span> <span class="cn">FALSE</span>, <span class="at">keep_NA =</span> <span class="cn">TRUE</span>),</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    E_POV200 <span class="ot">&lt;-</span> <span class="fu">st_interpolate_aw</span>(eji_ca[<span class="st">'E_POV200'</span>], <span class="at">to =</span> sprays_spatial, <span class="at">extensive =</span> <span class="cn">FALSE</span>, <span class="at">keep_NA =</span> <span class="cn">TRUE</span>)) <span class="sc">|&gt;</span> <span class="fu">rename</span>(<span class="at">PctLatine=</span>E_HISP, <span class="at">Pct200pov=</span>E_POV200) <span class="sc">|&gt;</span> <span class="fu">drop_na</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<p>Much of California’s agriculture is concentrated in the Central Valley, though it occurs throughout the state. Areas with agricultural fields vary widely in their economic and demographic make-up.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Map EJ characteristics of non-organic farming areas in California</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>HISP_map <span class="ot">&lt;-</span><span class="fu">tm_shape</span>(eji_ca) <span class="sc">+</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>        <span class="fu">tm_polygons</span>(<span class="at">lwd =</span> <span class="dv">0</span>, <span class="at">fill =</span> <span class="st">'darkgray'</span>) <span class="sc">+</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">tm_shape</span>(sprays_eji) <span class="sc">+</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>        <span class="fu">tm_polygons</span>(<span class="at">lwd =</span> <span class="dv">0</span>, <span class="at">fill =</span> <span class="st">'PctLatine'</span>,</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>            <span class="at">fill.scale =</span> <span class="fu">tm_scale_continuous</span>(<span class="at">values =</span> <span class="st">'Peach'</span>)) <span class="sc">+</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>        <span class="fu">tm_compass</span>(<span class="at">position=</span><span class="fu">tm_pos_in</span>(<span class="st">'left'</span>, <span class="st">'bottom'</span>)) <span class="sc">+</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>        <span class="fu">tm_scalebar</span>(<span class="at">position=</span><span class="fu">tm_pos_out</span>(<span class="st">'left'</span>, <span class="st">'bottom'</span>)) <span class="sc">+</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>        <span class="fu">tm_legend</span>(<span class="at">title=</span><span class="st">"% Latine"</span>,</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>                  <span class="at">position =</span> <span class="fu">tm_pos_out</span>(<span class="st">'left'</span>, <span class="st">'center'</span>)) <span class="sc">+</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>        <span class="fu">tm_title</span>(<span class="st">'Percentage Latine population in PLSS sections</span><span class="sc">\n</span><span class="st">with pesticide application, </span><span class="sc">\n</span><span class="st">CA, 2024'</span>, <span class="at">position =</span> <span class="fu">tm_pos_out</span>(<span class="st">'center'</span>, <span class="st">'top'</span>))</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>POV200_map <span class="ot">&lt;-</span> <span class="fu">tm_shape</span>(eji_ca) <span class="sc">+</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>        <span class="fu">tm_polygons</span>(<span class="at">lwd =</span> <span class="dv">0</span>, <span class="at">fill=</span><span class="st">'darkgray'</span>) <span class="sc">+</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">tm_shape</span>(sprays_eji) <span class="sc">+</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>        <span class="fu">tm_polygons</span>(<span class="at">lwd =</span> <span class="dv">0</span>, <span class="at">fill =</span> <span class="st">'Pct200pov'</span>,</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>            <span class="at">fill.scale =</span> <span class="fu">tm_scale_continuous</span>(<span class="at">values =</span> <span class="st">'Teal'</span>)) <span class="sc">+</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>        <span class="fu">tm_compass</span>(<span class="at">position=</span><span class="fu">tm_pos_in</span>(<span class="st">'left'</span>, <span class="st">'bottom'</span>))<span class="sc">+</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>        <span class="fu">tm_scalebar</span>(<span class="at">position=</span><span class="fu">tm_pos_out</span>(<span class="st">'left'</span>, <span class="st">'bottom'</span>)) <span class="sc">+</span></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>        <span class="fu">tm_legend</span>(<span class="at">title=</span><span class="st">"% Population below</span><span class="sc">\n</span><span class="st"> 200% federal poverty line"</span>, </span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>                  <span class="at">position =</span> <span class="fu">tm_pos_out</span>(<span class="st">'left'</span>, <span class="st">'center'</span>)) <span class="sc">+</span></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>        <span class="fu">tm_title</span>(<span class="st">'Percentage of population below 200% of the </span><span class="sc">\n</span><span class="st">federal poverty line in PLSS sections</span><span class="sc">\n</span><span class="st">with pesticide application, CA, 2024'</span>, <span class="at">position =</span> <span class="fu">tm_pos_out</span>(<span class="st">'center'</span>, <span class="st">'top'</span>))</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a><span class="fu">tmap_arrange</span>(HISP_map, POV200_map)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="blog-post_files/figure-html/unnamed-chunk-4-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="analysis" class="level1">
+<h1>Analysis</h1>
+<section id="plan" class="level2">
+<h2 class="anchored" data-anchor-id="plan">Plan</h2>
+<p>This analysis will use binomial generalized linear models to examine the effects of income, ethnicity, and crop types on the proportion of pesticide sprays that would be alerted through SprayDays. Binomial generalized linear models are chosen as they are suited to model proportions, but can handle responses at exactly 0 and 1, which are both common response values in this data. It also gives more weight to crop section combinations with greater total sprays, which is necessary as the total number of sprays is not consistent across sections or crop types. Effects will first be examined in an additive model, then compared with an interactive model to identify interactive effects at the intersection of ethnicity and income or ethnicity in crop type.</p>
+<p>Interactions between ethnicity and income have been documented across environmental justice research, including in the probability of drinking water violations (Switzer and Teodoro 2017). Similar interactions have been documented in the total pesticide load applied to communities: Libenson et al.&nbsp;(2024) found that low-income Latine communities experience the greatest pesticide application load. However, different crops carry different pest risks and California’s agricultural system is a combination of large, specialized industrial agriculture operations that use similar treatments cross fields, and small-scale farms that may vary considerably in pest management strategies. Pesticide technology for some crops may be biased towards or against ingredients classified as restricted materials, causing crop type to influence the probability that pesticide application is given prior notice.</p>
+<p>It must be noted that these models are vulnerable to biases common in self-reported data and spatial data analysis. Pesticide use is entirely farmer-reported. It is possible that data is missing from small farmers who may be less aware of DPR pesticide use reporting policy. It is also possible that missing data is biased toward more hazardous pesticides as organizations may be less likely to report use of restricted or banned pesticides. Demographic data assigned to each section from census tracts likely does not reflect the exact characteristics of the section. There is likely much more variability in demographic characteristics between sections that fall in the same census tracts than the resolution of the available data and this model consider. Additionally, observations may be spatially autocorrelation. Determining the size of the autocorrelation range in this model is outside the scope of this analysis. Further work is needed to investigate if the trends identified in this analysis remain when data is resampled to accommodate the potential spatial autocorrelation range of the models.</p>
+</section>
+<section id="additive-model" class="level2">
+<h2 class="anchored" data-anchor-id="additive-model">Additive Model</h2>
+<p>The first regression considers an additive model with no interaction between income, ethnicity, or crop type. It assumes that all three predictors are independent. It can be described such that</p>
+<p><span class="math display">\[
+\begin{aligned}
+\text{Non-Alert} &amp;\sim \text{Binomial}(p)\\
+\text{logit}(p) &amp;= \beta_0 + \beta_1 \text{PctLatine} + \beta_2 \text{Pct200pov} + \beta_3 \text{CropType}
+\end{aligned}
+\]</span> where Non-Alert refers to a pesticide spray event that would not have been prefaced by prior alert through SprayDays, PctLatine reflect the percentage of the population in a section that is Latine, Pct200pov reflects the percentage that is 200% the federal poverty line, and CropTypes describes individual coefficients associated with each crop type category. If there are no effects from a given predictor on the log odds of a non-alert, predictor coefficients are not expected to differ significantly from zero at a 95% confidence level.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>sprays_additive <span class="ot">=</span> <span class="fu">glm</span>(<span class="fu">cbind</span>(non_alerted, total_alerted) <span class="sc">~</span> PctLatine <span class="sc">+</span> Pct200pov <span class="sc">+</span> CropType,</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="at">family =</span> <span class="fu">binomial</span>(<span class="at">link =</span> <span class="st">"logit"</span>),</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">data =</span> sprays_eji)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(sprays_additive) <span class="sc">|&gt;</span> <span class="fu">xtable</span>(</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    ) <span class="sc">|&gt;</span> <span class="fu">kable</span>(<span class="at">digits=</span><span class="dv">2</span>, </span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>        <span class="at">nice.names=</span><span class="cn">TRUE</span>,</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>        <span class="at">caption =</span> <span class="st">"Additive binomial generalized linear regression model of the effects of ethncity, income, and crop type on the probability of a non-altered pesticide spray"</span>) <span class="sc">|&gt;</span> <span class="fu">kable_styling</span>(<span class="at">latex_options =</span> <span class="st">'HOLD_posiiton'</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="table caption-top table-sm table-striped small">
+<caption>Additive binomial generalized linear regression model of the effects of ethncity, income, and crop type on the probability of a non-altered pesticide spray</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;" data-quarto-table-cell-role="th"></th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">Estimate</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">Std. Error</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">z value</th>
+<th style="text-align: right;" data-quarto-table-cell-role="th">Pr(&gt;&amp;#124;z&amp;#124;)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">(Intercept)</td>
+<td style="text-align: right;">3.49</td>
+<td style="text-align: right;">0.02</td>
+<td style="text-align: right;">145.14</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">PctLatine</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">24.46</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Pct200pov</td>
+<td style="text-align: right;">-0.01</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">-53.80</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">CropTypeForage/Fodder</td>
+<td style="text-align: right;">1.80</td>
+<td style="text-align: right;">0.04</td>
+<td style="text-align: right;">47.02</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">CropTypeTree Nuts</td>
+<td style="text-align: right;">1.78</td>
+<td style="text-align: right;">0.03</td>
+<td style="text-align: right;">65.51</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">CropTypeOther</td>
+<td style="text-align: right;">1.30</td>
+<td style="text-align: right;">0.03</td>
+<td style="text-align: right;">37.71</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">CropTypeOrchard Trees</td>
+<td style="text-align: right;">1.18</td>
+<td style="text-align: right;">0.03</td>
+<td style="text-align: right;">44.26</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">CropTypeLeafy Vegetables</td>
+<td style="text-align: right;">0.55</td>
+<td style="text-align: right;">0.02</td>
+<td style="text-align: right;">22.32</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">CropTypeGrain</td>
+<td style="text-align: right;">-1.08</td>
+<td style="text-align: right;">0.03</td>
+<td style="text-align: right;">-42.35</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">CropTypeNon-Leafy Vegetables</td>
+<td style="text-align: right;">-0.33</td>
+<td style="text-align: right;">0.03</td>
+<td style="text-align: right;">-13.04</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">CropTypeLegumes</td>
+<td style="text-align: right;">-0.75</td>
+<td style="text-align: right;">0.04</td>
+<td style="text-align: right;">-19.33</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">CropTypeBerries and Small Fruits</td>
+<td style="text-align: right;">-1.67</td>
+<td style="text-align: right;">0.02</td>
+<td style="text-align: right;">-71.18</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">CropTypeOrnamental/Nursery</td>
+<td style="text-align: right;">1.09</td>
+<td style="text-align: right;">0.03</td>
+<td style="text-align: right;">37.75</td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<section id="inference" class="level3">
+<h3 class="anchored" data-anchor-id="inference">Inference</h3>
+<p>All considered variables have a significant effect on the log odds of a non-alerted spray. All predictors have a coefficient that differs significantly from zero at a 95% confidence level, supporting the hypothesis that the proportion of a population that is Latine, the proportion that is below 200% of the federal poverty line, and crop type has an effect on the log odds of a non-alerted pesticide spray. Effects from various crop types are much larger than either of the considered demographic predictors. While most crop types have a positive effect on log odds of a non-alerted spray, grain, berries, non-leafy vegetables, and legumes have a negative effect, demonstrating variability in how crops affect the log odds of a non-alerted pesticide spray.</p>
+</section>
+</section>
+<section id="model-comparison" class="level2">
+<h2 class="anchored" data-anchor-id="model-comparison">Model Comparison</h2>
+<p>Interactive effects have been previously documented in similar systems and are very likely regarding the intersectionality of ethnicity and income. To investigate interactive effects, I compare the additive model to an interactive model where</p>
+<p><span class="math display">\[
+\begin{aligned}
+    \text{Non-Alert} &amp;\sim \text{Binomial}(p) \\
+    \text{logit}(p) &amp;= \beta_0 + \beta_1 \text{PctLatine} + \beta_2 \text{Pct200pov} + \\
+    \beta_3 \text{CropTypes} +\beta_4 \text{PctLatine x Pct200pov} + \beta_5 \text{PctLatine x CropType}
+\end{aligned}
+\]</span> and where CropType describes individual coefficients associated with each crop type category. If there are no interactive effects from an interactive term on the log odds of a non-alert, interactive predictor coefficients are not expected to differ significantly from zero at a 95% confidence level.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>sprays_interactive <span class="ot">=</span> <span class="fu">glm</span>(<span class="fu">cbind</span>(non_alerted, total_alerted) <span class="sc">~</span> PctLatine <span class="sc">+</span> CropType <span class="sc">+</span> Pct200pov <span class="sc">+</span> PctLatine<span class="sc">:</span>CropType <span class="sc">+</span> PctLatine<span class="sc">:</span>Pct200pov,</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    <span class="at">family =</span> <span class="fu">binomial</span>(<span class="at">link =</span> <span class="st">"logit"</span>),</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">data =</span> sprays_eji)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(sprays_interactive) <span class="sc">|&gt;</span> <span class="fu">xtable</span>() <span class="sc">|&gt;</span> <span class="fu">kable</span>(</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        <span class="at">digits =</span> <span class="dv">2</span>,</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        <span class="at">caption =</span> <span class="st">"Interactive binomial generalized linear regression model of the effects of ethncity, income, and crop type on the probability of a non-altered pesticide spray"</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Interactive binomial generalized linear regression model of the effects of ethncity, income, and crop type on the probability of a non-altered pesticide spray</caption>
+<colgroup>
+<col style="width: 47%">
+<col style="width: 10%">
+<col style="width: 12%">
+<col style="width: 8%">
+<col style="width: 21%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: right;">Estimate</th>
+<th style="text-align: right;">Std. Error</th>
+<th style="text-align: right;">z value</th>
+<th style="text-align: right;">Pr(&gt;|z|)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">(Intercept)</td>
+<td style="text-align: right;">3.96</td>
+<td style="text-align: right;">0.06</td>
+<td style="text-align: right;">67.60</td>
+<td style="text-align: right;">0.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">PctLatine</td>
+<td style="text-align: right;">-0.01</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">-5.11</td>
+<td style="text-align: right;">0.00</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">CropTypeForage/Fodder</td>
+<td style="text-align: right;">1.60</td>
+<td style="text-align: right;">0.10</td>
+<td style="text-align: right;">15.43</td>
+<td style="text-align: right;">0.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">CropTypeTree Nuts</td>
+<td style="text-align: right;">1.77</td>
+<td style="text-align: right;">0.07</td>
+<td style="text-align: right;">25.70</td>
+<td style="text-align: right;">0.00</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">CropTypeOther</td>
+<td style="text-align: right;">-1.12</td>
+<td style="text-align: right;">0.08</td>
+<td style="text-align: right;">-14.70</td>
+<td style="text-align: right;">0.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">CropTypeOrchard Trees</td>
+<td style="text-align: right;">0.70</td>
+<td style="text-align: right;">0.07</td>
+<td style="text-align: right;">10.73</td>
+<td style="text-align: right;">0.00</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">CropTypeLeafy Vegetables</td>
+<td style="text-align: right;">0.80</td>
+<td style="text-align: right;">0.06</td>
+<td style="text-align: right;">12.72</td>
+<td style="text-align: right;">0.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">CropTypeGrain</td>
+<td style="text-align: right;">-1.83</td>
+<td style="text-align: right;">0.06</td>
+<td style="text-align: right;">-30.04</td>
+<td style="text-align: right;">0.00</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">CropTypeNon-Leafy Vegetables</td>
+<td style="text-align: right;">-0.36</td>
+<td style="text-align: right;">0.06</td>
+<td style="text-align: right;">-5.70</td>
+<td style="text-align: right;">0.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">CropTypeLegumes</td>
+<td style="text-align: right;">0.59</td>
+<td style="text-align: right;">0.12</td>
+<td style="text-align: right;">4.87</td>
+<td style="text-align: right;">0.00</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">CropTypeBerries and Small Fruits</td>
+<td style="text-align: right;">-2.08</td>
+<td style="text-align: right;">0.06</td>
+<td style="text-align: right;">-36.03</td>
+<td style="text-align: right;">0.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">CropTypeOrnamental/Nursery</td>
+<td style="text-align: right;">2.41</td>
+<td style="text-align: right;">0.07</td>
+<td style="text-align: right;">33.02</td>
+<td style="text-align: right;">0.00</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Pct200pov</td>
+<td style="text-align: right;">-0.02</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">-42.18</td>
+<td style="text-align: right;">0.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">PctLatine:CropTypeForage/Fodder</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">2.41</td>
+<td style="text-align: right;">0.02</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">PctLatine:CropTypeTree Nuts</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">0.66</td>
+<td style="text-align: right;">0.51</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">PctLatine:CropTypeOther</td>
+<td style="text-align: right;">0.05</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">32.45</td>
+<td style="text-align: right;">0.00</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">PctLatine:CropTypeOrchard Trees</td>
+<td style="text-align: right;">0.01</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">7.89</td>
+<td style="text-align: right;">0.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">PctLatine:CropTypeLeafy Vegetables</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">-2.14</td>
+<td style="text-align: right;">0.03</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">PctLatine:CropTypeGrain</td>
+<td style="text-align: right;">0.02</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">15.38</td>
+<td style="text-align: right;">0.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">PctLatine:CropTypeNon-Leafy Vegetables</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">1.22</td>
+<td style="text-align: right;">0.22</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">PctLatine:CropTypeLegumes</td>
+<td style="text-align: right;">-0.02</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">-11.18</td>
+<td style="text-align: right;">0.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">PctLatine:CropTypeBerries and Small Fruits</td>
+<td style="text-align: right;">0.01</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">7.84</td>
+<td style="text-align: right;">0.00</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">PctLatine:CropTypeOrnamental/Nursery</td>
+<td style="text-align: right;">-0.03</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">-22.10</td>
+<td style="text-align: right;">0.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">PctLatine:Pct200pov</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">14.81</td>
+<td style="text-align: right;">0.00</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>An ANOVA is then used to determine if the cost of including the interactive terms improves the model sufficiently to justify their inclusion. If the interactive model does not explain more variation in the log odds of a non-alerted pesticide spray, the between-group variance is not expected to differ between the models.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>sprays_anova <span class="ot">=</span> <span class="fu">anova</span>(sprays_additive, sprays_interactive)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>sprays_anova <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">Model =</span> <span class="fu">c</span>(<span class="st">"Additive"</span>, <span class="st">"Interactive"</span>), <span class="at">.before=</span><span class="dv">1</span>)<span class="sc">|&gt;</span> <span class="fu">xtable</span>() <span class="sc">|&gt;</span> <span class="fu">kable</span>(</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">digits =</span> <span class="dv">2</span>,</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">caption =</span> <span class="st">"ANOVA comparison of additive and interactive binomial generalized linear models of ethncity, income, and crop type on the probability of a non-altered pesticide spray"</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>ANOVA comparison of additive and interactive binomial generalized linear models of ethncity, income, and crop type on the probability of a non-altered pesticide spray</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Model</th>
+<th style="text-align: right;">Resid. Df</th>
+<th style="text-align: right;">Resid. Dev</th>
+<th style="text-align: right;">Df</th>
+<th style="text-align: right;">Deviance</th>
+<th style="text-align: right;">Pr(&gt;Chi)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Additive</td>
+<td style="text-align: right;">43465</td>
+<td style="text-align: right;">179371.5</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Interactive</td>
+<td style="text-align: right;">43454</td>
+<td style="text-align: right;">173189.6</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">6181.88</td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<section id="inference-1" class="level3">
+<h3 class="anchored" data-anchor-id="inference-1">Inference</h3>
+<p>The interactive model indicates that the interactions between the proportion of the population that is Latine and most crop types have a significant effect on the log odds of a non-alerted spray (associated p-values &lt; 0.05). Most have a positive effect, though interaction with legumes has a negative effect. The interaction between the proportion of the population that is Latine and the proportion 200% below the federal poverty line also has a significant effect on the log odds of a non-alerted spray (p &lt; 0.05). Additionally, the interactive model explains significantly more between-group variance than the additive model (p &lt; 0.05).</p>
+<p>Predicting the probability of a non-alerted spray given the interactive model and a subset of crop types and population characteristic illustrates the variation in how the probability of a non-alerted spray changes with increasing rates of poverty among sections with various proportions of Latine residents and among different crops.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Identify Quartile E_HISP</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>Q1 <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(<span class="fu">quantile</span>(sprays_eji<span class="sc">$</span>PctLatine, <span class="fl">0.25</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>))</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>Q2 <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(<span class="fu">quantile</span>(sprays_eji<span class="sc">$</span>PctLatine, <span class="fl">0.5</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>))</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>Q3 <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(<span class="fu">quantile</span>(sprays_eji<span class="sc">$</span>PctLatine, <span class="fl">0.75</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>))</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>e_hisp_breaks <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">0</span>, Q1, Q2, Q3, <span class="dv">100</span>)</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot curves for when Crop_TYPE = Tree Nuts, Leafy Vegetables, Grain, and Berries and Small Fruits,  </span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>crop_sample <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">'Tree Nuts'</span>, <span class="st">'Grain'</span>, <span class="st">'Legumes'</span>, <span class="st">'Berries and Small Fruits'</span>)</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Create prediction grid</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>interaction_grid <span class="ot">&lt;-</span> <span class="fu">expand_grid</span>()</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (crop <span class="cf">in</span> crop_sample){</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>        interaction_grid_new <span class="ot">&lt;-</span> <span class="fu">expand_grid</span>(</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>        <span class="at">Pct200pov =</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">100</span>, <span class="at">length.out=</span><span class="dv">101</span>),</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>        <span class="at">PctLatine =</span> <span class="fu">c</span>(<span class="dv">25</span>, <span class="dv">38</span>, <span class="dv">50</span>, <span class="dv">75</span>),</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>        <span class="at">CropType =</span> crop)</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>        interaction_grid <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(interaction_grid, interaction_grid_new)</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>    } </span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>interaction_grid <span class="ot">&lt;-</span> interaction_grid <span class="sc">|&gt;</span> <span class="fu">drop_na</span>()</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>interaction_grid <span class="ot">&lt;-</span> interaction_grid <span class="sc">|&gt;</span> <span class="fu">mutate</span>(</span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>    <span class="at">e_hisp_bin =</span> <span class="fu">cut</span>(PctLatine, <span class="at">breaks =</span> e_hisp_breaks, <span class="at">include.lowest =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>interaction_grid<span class="sc">$</span>prop_nonalerted <span class="ot">&lt;-</span> <span class="fu">predict</span>(</span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>    sprays_interactive,</span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a>    <span class="at">newdata =</span> interaction_grid,</span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>    <span class="at">type =</span> <span class="st">'response'</span></span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot curves</span></span>
+<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(interaction_grid, <span class="fu">aes</span>(<span class="at">x =</span> Pct200pov, <span class="at">y =</span>prop_nonalerted, <span class="at">color =</span> e_hisp_bin)) <span class="sc">+</span></span>
+<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="fl">1.5</span>) <span class="sc">+</span></span>
+<span id="cb7-34"><a href="#cb7-34" aria-hidden="true" tabindex="-1"></a>    <span class="fu">scale_color_discrete</span>(<span class="st">"% Latine Quantiles"</span>, <span class="at">palette=</span><span class="st">'PuOr'</span>) <span class="sc">+</span></span>
+<span id="cb7-35"><a href="#cb7-35" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"% Population 200% below federal poverty line"</span>, <span class="at">y =</span> <span class="st">"Probability of a non-alerted pesticide spray"</span>) <span class="sc">+</span></span>
+<span id="cb7-36"><a href="#cb7-36" aria-hidden="true" tabindex="-1"></a>    <span class="fu">facet_wrap</span>(<span class="sc">~</span>CropType) <span class="sc">+</span></span>
+<span id="cb7-37"><a href="#cb7-37" aria-hidden="true" tabindex="-1"></a>    <span class="fu">ggtitle</span>(<span class="st">"Changes in the probability of a non-alerted pesticide spray"</span>) <span class="sc">+</span></span>
+<span id="cb7-38"><a href="#cb7-38" aria-hidden="true" tabindex="-1"></a>    <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="blog-post_files/figure-html/unnamed-chunk-8-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+</section>
+</section>
+<section id="discussion" class="level1">
+<h1>Discussion</h1>
+<p>Low income communities are generally more likely to receive alerts for sprays than communities with a smaller percentage below 200% of the federal poverty line. However the effect of the proportion of Latine residents varies considerably with the types of crops cultivated nearby. There is virtually no difference in the probability of not receiving an alert for pesticide sprays for nut trees across different proportions of Latine residents, but for other crops such as berries and grains, the probability of non-alerted sprays remains higher for primarily Latine sections.</p>
+<p>The wide variability among the effects from crop type on the probability of a non-alerted spray may be related to the pest management technology available for different crops and the diversity of organizations responsible for cultivating each crop. Crops cultivated by only a few farming organizations may have less variability in the types of pesticides used, having a more consistent effect on the probability of non-alerts due to consistent use or avoidance of pesticides containing restricted materials. Conversely, crops cultivated by many diverse organizations may have greater variability in the types of pesticides used, causing greater variability in the effects on the probability of a non-alert. Similarly, crops with limited associated pest management technology will likely have a more consistent effect than crops with a variety of available pest management technologies.</p>
+<p>Overall, this analysis suggests that the current design of SprayDays effectively prioritizes pesticide alerts for low-income communities, addressing some of the disproportion impacts of pesticide exposure associated with income. However, the design is less reliably able to address the disproportionate impacts associated with ethnicity, largely due to the variability of the effects of crop type. In order to more consistently and equitably reduce pesticide exposure by giving advance warning, the DPR must explore additional avenues for obtaining advanced notice of pesticide applications to inform the SprayDays alert system.</p>
+</section>
+<section id="references" class="level1">
+<h1>References</h1>
+<p>California Department of Pesticide Regulation, “Department of Pesticide Regulation DPR Public Land Survey PLSNET Feature Layers.” Dataset, 2025. Available: https://gis.data.ca.gov/maps/2230fc8527f5440e8221d69080d1d687/about</p>
+<p>California Department of Pesticide Regulation, “Pesticide Use Reporting”. Dataset, 2024. Available: https://calpip.cdpr.ca.gov/main.cfm</p>
+<p>Centers for Disease Control and Prevention and Agency for Toxic Substances and Disease Registry, “2024 Environmental Justice Index.” Dataset, 2024. Available: https://www.atsdr.cdc.gov/place-health/php/eji/eji-data-download.html</p>
+<p>Libenson, A., Karasaki, S., Cushing, L. J., Tran, T., Rempel, J. L., Morello-Frosch, R., &amp; Pace, C. E. (2024). PFAS-Contaminated Pesticides Applied near Public Supply Wells Disproportionately Impact Communities of Color in California. ACS ES&amp;T water, 4(6), 2495–2503. [https://doi.org/10.1021/acsestwater.3c00845]</p>
+<p>Macey, G., Farrell, C., Anderson, K., Garcia, A., Martinez, Y., Sellen, J., … Weller, M. (2024). Pesticide Use and Civil Rights in Central California: Slow Violence and the State. Environment: Science and Policy for Sustainable Development, 66(6), 6–24. [https://doi.org/10.1080/00139157.2024.2394005]</p>
+<p>Switzer, D., &amp; Teodoro, M. P. (2017). The color of drinking water: Class, race, ethnicity, and Safe Drinking Water Act compliance. Journal AWWA, 109(9), 40–45. https://doi.org/10.5942/jawwa.2017.109.0128</p>
+<p>Photo Credit: Pesticide Action and Agroecology Network (n.d.) Myths &amp; Facts About Pesticides. PAN, https://www.panna.org/resources/myths-facts/</p>
+</section>
+
+<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" id="quarto-citation"><h2 class="anchored quarto-appendix-heading">Citation</h2><div><div class="quarto-appendix-secondary-label">BibTeX citation:</div><pre class="sourceCode code-with-copy quarto-appendix-bibtex"><code class="sourceCode bibtex">@online{knapp2026,
+  author = {Knapp, Olivia},
+  title = {Investigating {Bias} in {SprayDays} {Notification} {System}},
+  date = {2026-12-11},
+  url = {https://gingersknapp.github.io/posts/eaton-palisades-fires/},
+  langid = {en}
+}
+</code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre><div class="quarto-appendix-secondary-label">For attribution, please cite this work as:</div><div id="ref-knapp2026" class="csl-entry quarto-appendix-citeas" role="listitem">
+Knapp, Olivia. 2026. <span>“Investigating Bias in SprayDays Notification
+System.”</span> December 11. <a href="https://gingersknapp.github.io/posts/eaton-palisades-fires/">https://gingersknapp.github.io/posts/eaton-palisades-fires/</a>.
+</div></div></section></div></main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

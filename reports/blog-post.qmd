@@ -22,7 +22,6 @@ This project seeks to investigate if the design of SprayDays is likely to equita
 flowchart LR
   income --> alerted_sprays
   proportion_Latine --> alerted_sprays
-  internet_access --> alerted_sprays
   proportion_Latine --> income
   crop_type --> alerted_sprays
 ```
@@ -31,7 +30,7 @@ flowchart LR
 
 This analysis uses data from 2024, the year prior to the release of SprayDays. This is the most recent year for which the DPR has compiled annual data on pesticide spray events from the Pesticide Use Reporting Data Source. This information is self-reported by farmers. One row represents one spray event in a Public Land Survey System 1 square mile section and records the type of pesticide used, and the amount sprayed. Spray events are located to a 1 by 1 mile section, designated through the Public Land Survey System. Only data for sections that had at least one pesticide spray in 2024 are considered. Crops are categorized into broad types combining similar USDA IR-4 crop categories including tree nuts, orchard trees, leafy vegetables, non-leafy vegetables, grains, legumes, forage/fodder, ornamental/nursery plants, other (sprays in and near agricultural structures rather than crops), and unknown (plants which have not been categorized by the IR-4 Project). Sprays are indicated as alerted if they meet the SprayDays criteria of using pesticides designated as restricted materials by the DPR. The data is then summarized according to COMTRS grid section, and crop type. Total alerted and non-alerted sprays are calculated for each crop type in each section.
 
-```{r}
+```{r, message="false", warning="false", results="hide"}
 library(stars)
 library(tidyverse)
 library(stringr)
@@ -42,7 +41,7 @@ library(xtable)
 
 #Census tract data
 ## Read in 2024 EJScreen data and filter to 2024
-eji_ca <- st_read('eds222-final/data/EJI_2024_United_States/EJI_2024_United_States.gdb' ) |> 
+eji_ca <- st_read('data/EJI_2024_United_States/EJI_2024_United_States.gdb' ) |> 
     filter(STATEABBR == 'CA') |> 
     select(c(COUNTY, E_HISP, E_POV200, E_MINRTY)) |>
     # Set -999 values to NA
@@ -50,10 +49,10 @@ eji_ca <- st_read('eds222-final/data/EJI_2024_United_States/EJI_2024_United_Stat
            E_POV200 = na_if(E_POV200, -999))
 
 #Spray location data
-COMTRS_grid <- st_read('eds222-final/data/dd0b26ef-9fb1-4319-a5a4-dda3ab3ff58d.gdb') |> rename(COMTRS = CO_MTRS) |> select(c(CO_NAME, COUNTY_CD, COMTRS))
+COMTRS_grid <- st_read('data/dd0b26ef-9fb1-4319-a5a4-dda3ab3ff58d.gdb') |> rename(COMTRS = CO_MTRS) |> select(c(CO_NAME, COUNTY_CD, COMTRS))
 
 #Spray data
-sprays <- read.csv('eds222-final/data/241302422499509_261129215119.txt', sep = '	')
+sprays <- read.csv('data/241302422499509_261129215119.txt', sep = '	')
 
 # List materials that are restricted and therefore reported through SprayDays
 restricted_materials <- c('acrolein', 
@@ -402,7 +401,7 @@ sprays <- sprays |> mutate(
 
 These sections are then spatially joined with area-weighted 2024 demographic data from the Environmental Justice Index, including the percentage of the population that is below 200% of the federal poverty line and the percentage of Latine residents.
 
-```{r}
+```{r, message='false', warning='false', results="hide"}
 # Identify the total number of sprays and altered sprays in each section/crop combination
 sprays_grouped <- sprays |> summarize(
     total_sprays = n(),
@@ -427,7 +426,7 @@ sprays_eji <- sprays_spatial |> mutate(
 Much of California's agriculture is concentrated in the Central Valley, though it occurs throughout the state.  Areas with agricultural fields vary widely in their economic and demographic make-up.
 
 
-```{r}
+```{r, message='false', warning='false'}
 # Map EJ characteristics of non-organic farming areas in California
 HISP_map <-tm_shape(eji_ca) +
         tm_polygons(lwd = 0, fill = 'darkgray') +
@@ -437,7 +436,7 @@ HISP_map <-tm_shape(eji_ca) +
         tm_compass(position=tm_pos_in('left', 'bottom')) +
         tm_scalebar(position=tm_pos_out('left', 'bottom')) +
         tm_legend(title="% Latine",
-                  position = tm_pos_in('right', 'top')) +
+                  position = tm_pos_out('left', 'center')) +
         tm_title('Percentage Latine population in PLSS sections\nwith pesticide application, \nCA, 2024', position = tm_pos_out('center', 'top'))
 
 POV200_map <- tm_shape(eji_ca) +
@@ -448,7 +447,7 @@ POV200_map <- tm_shape(eji_ca) +
         tm_compass(position=tm_pos_in('left', 'bottom'))+
         tm_scalebar(position=tm_pos_out('left', 'bottom')) +
         tm_legend(title="% Population below\n 200% federal poverty line", 
-                  position = tm_pos_in('right', 'top')) +
+                  position = tm_pos_out('left', 'center')) +
         tm_title('Percentage of population below 200% of the \nfederal poverty line in PLSS sections\nwith pesticide application, CA, 2024', position = tm_pos_out('center', 'top'))
     
 tmap_arrange(HISP_map, POV200_map)
@@ -497,8 +496,9 @@ Interactive effects have been previously documented in similar systems and are v
 
 $$
 \begin{aligned}
-\text{Non-Alert} &\sim \text{Binomial}(p) \\
-\text{logit}(p) &= \beta_0 + \beta_1 \text{PctLatine} + \beta_2 \text{Pct200pov} + \beta_3 \text{CropTypes} +\beta_4 \text{PctLatine x Pct200pov} + \beta_5 \text{PctLatine x CropType}
+    \text{Non-Alert} &\sim \text{Binomial}(p) \\
+    \text{logit}(p) &= \beta_0 + \beta_1 \text{PctLatine} + \beta_2 \text{Pct200pov} + \\
+    \beta_3 \text{CropTypes} +\beta_4 \text{PctLatine x Pct200pov} + \beta_5 \text{PctLatine x CropType} 
 \end{aligned}
 $$
 and where CropType describes individual coefficients associated with each crop type category. If there are no interactive effects from an interactive term on the log odds of a non-alert, interactive predictor coefficients are not expected to differ significantly from zero at a 95% confidence level.
@@ -517,7 +517,7 @@ summary(sprays_interactive) |> xtable() |> kable(
  An ANOVA is then used to determine if the cost of including the interactive terms improves the model sufficiently to justify their inclusion. If the interactive model does not explain more variation in the log odds of a non-alerted pesticide spray, the between-group variance is not expected to differ between the models. 
 
 ```{r}
-sprays_anova = anova(sprays_additive, sprays_interactive, test='F')
+sprays_anova = anova(sprays_additive, sprays_interactive)
 sprays_anova |> mutate(Model = c("Additive", "Interactive"), .before=1)|> xtable() |> kable(
     digits = 2,
     caption = "ANOVA comparison of additive and interactive binomial generalized linear models of ethncity, income, and crop type on the probability of a non-altered pesticide spray"
@@ -564,8 +564,9 @@ interaction_grid$prop_nonalerted <- predict(
 ggplot(interaction_grid, aes(x = Pct200pov, y =prop_nonalerted, color = e_hisp_bin)) +
     geom_line(linewidth = 1.5) +
     scale_color_discrete("% Latine Quantiles", palette='PuOr') +
-    labs(x = "% Population 200% below federal poverty line", y = "Probability of a non-alert") +
+    labs(x = "% Population 200% below federal poverty line", y = "Probability of a non-alerted pesticide spray") +
     facet_wrap(~CropType) +
+    ggtitle("Changes in the probability of a non-alerted pesticide spray") +
     theme_minimal()
 ```
 

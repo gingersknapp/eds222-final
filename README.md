@@ -10,9 +10,8 @@ This project seeks to investigate if the design of SprayDays is likely to equita
 |------|----------|
 |`README.md` | README for this repository| 
 |`reports/` | Folder housing analysis blog post markdown|
-|`output/` | Folder with exportable rendered blog post and figures|
+|`output/` | Folder with exportable rendered blog post|
 |`.quarto/` | Folder housing supporting documents for the HTML version of the blog post |
-|`.docs/` | Folder housing the HTML version of the blog post |
 |`.gitignore` | Untracked files |
 |`LICENSE` | Use license |
 
